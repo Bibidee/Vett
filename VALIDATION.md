@@ -31,3 +31,10 @@ Unit run: 50 tests passing (`npx vitest run`). Fixtures are **synthetic**, built
 - New-pool cohort: holders and top holders 0% (bonding-curve tokens). Expected; most of those return Can't verify.
 - **Risk for X4:** 3 PumpSwap pools report locked_liquidity_percentage ≈ 0.0000000005%, while most report 100%. If that is a data artefact, R-LIQ would wrongly Contradict "LP burned". Must be hand-checked in X4 before launch.
 - CoinGecko `mint_authority`/`freeze_authority` come back as "no"/"yes"/null. R-AUTH uses Solana RPC instead, as specified.
+
+## X1b protocol (pre-registered 3 Dec 2026, committed before running)
+Why: X1 failed only on developer holding (75%), and every miss was a non-memecoin. Re-enabling R-DEV after seeing that would be a post-hoc call, so it rests on one fresh, pre-specified test.
+- Cohort: base tokens from Solana `trending_pools` pages 1–3, then top pools by 24h volume pages 1–5, in that order. Keep tokens whose pool is not a bonding curve (`pump-fun`) and that are launchpad memecoins (dex `pumpswap`, or address ending `pump`/`bonk`). Exclude every token from the X1 run. Take the first 40.
+- Measure: token info returns both `developer_address` and `developer_holding_percentage`.
+- Pass: ≥ 32/40 (80%) → R-DEV re-enabled for launchpad memecoins, disclosed on /method. Otherwise R-DEV stays off.
+- One run; the result is recorded whatever it is. Script: `scripts/x1b-dev-retest.mjs`.
