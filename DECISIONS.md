@@ -11,3 +11,9 @@ Format: date · decision · reason.
   - E6 liquidity events: `kind` = add|remove, `volume_in_usd`, `block_timestamp`; cursor pagination via `meta.next_cursor`; history from May 2026; PumpSwap + Meteora DAMM v2 only (others 400).
   - E5 trades: `include_anomalous`, `trading_period` (1d|7d|30d), `per_page` 1–300 are Analyst-only; attribute `is_anomalous`.
   - E4 top holders: `data.attributes.holders[]` with `percentage` string; max 40 on Solana.
+- 2026-12-03 · Receipt wallet is created by the owner, not by me. · Passing a generated secret key to Vercel needs it in my context; the sandbox denied reading it and I did not work around that. Owner generates the wallet, sets `RECEIPT_SECRET_KEY` in Vercel, funds it. I only need the public address.
+- 2026-12-03 · DEX ids `pumpswap` and `meteora-damm-v2` for E6 gating are **unverified guesses**. Confirm from the X1 run (`byDex` table) and fix `LIQ_EVENT_DEXES` in `lib/evidence/coingecko.ts`. Until then, R-LIQ on a mismatched id simply can't be Supported (safe direction).
+- 2026-12-03 · Retry-on-view only for failed receipts or ones stuck >90 s, so status polling can't double-send memos.
+- 2026-12-03 · Browser Verify uses the public Solana RPC for the receipt's network (CORS-enabled), not the server's RPC URL.
+- 2026-12-03 · Home-page sample uses illustrative promotion text with a real token (BONK) and says so. No fabricated "real example".
+- 2026-12-03 · Next.js 16 / React 19 / vitest 5 / zod 4 installed as latest at build time; pinned by package-lock.
