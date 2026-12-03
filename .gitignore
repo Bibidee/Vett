@@ -1,0 +1,21 @@
+# secrets - never commit
+.env
+.env.*
+!.env.example
+*.pem
+*-keypair.json
+receipt-key*
+
+# deps / build
+node_modules/
+.next/
+out/
+coverage/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+
+# raw phase-zero output stays local until reviewed
+x1-results.*
