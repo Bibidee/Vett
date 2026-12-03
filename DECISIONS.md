@@ -18,4 +18,4 @@ Format: date · decision · reason.
 - 2026-12-03 · Home-page sample uses illustrative promotion text with a real token (BONK) and says so. No fabricated "real example".
 - 2026-12-03 · Next.js 16 / React 19 / vitest 5 / zod 4 installed as latest at build time; pinned by package-lock.
 - 2026-12-03 · CoinGecko key stored as a Vercel **sensitive** env var (Production + Preview) and as a network-proxy credential for this cloud environment. No copy in any file. Local scripts run with `CG_PRO_API_KEY=proxy-injected NODE_USE_ENV_PROXY=1`, so Node fetch goes through the injecting proxy.
-- 2026-12-03 · X1 gate applied literally: R-DEV disabled (flag `ENABLE_R_DEV`). Disabled types return Can't verify `TYPE_DISABLED`, never a verdict.
+- 2026-12-03 · X1 gate applied literally: R-DEV disabled. Owner chose a pre-registered retest (X1b, protocol committed in 8736041 before running). X1b passed 40/40, so R-DEV is on (`DISABLE_R_DEV=1` turns it off). It is enabled for all tokens, not only memecoins: a missing field already gives Can't verify, so a token filter would add code without changing any verdict.

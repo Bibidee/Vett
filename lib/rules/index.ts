@@ -10,12 +10,13 @@ export const RULES_VERSION_DEFAULT = "1.0.0";
 
 /** Pure: (claim, evidence) -> verdict. Any exception becomes Can't verify (P0-04). */
 /**
- * Claim types switched off by the X1 gate (spec section 10). X1 on 3 Dec 2026: developer holding
- * populated for 75% of graduated tokens (< 80%), so R-DEV is disabled unless ENABLE_R_DEV=1.
+ * Claim types switched off by the X1 gate (spec section 10). X1 (3 Dec 2026) found developer holding on 75%
+ * of graduated tokens; the pre-registered X1b retest on launchpad memecoins found 40/40, so R-DEV is on.
+ * DISABLE_R_DEV=1 switches it off again.
  */
 export function disabledTypes(): Set<Claim["type"]> {
-  const on = typeof process !== "undefined" && process.env?.ENABLE_R_DEV === "1";
-  return new Set(on ? [] : ["dev_holding"]);
+  const off = typeof process !== "undefined" && process.env?.DISABLE_R_DEV === "1";
+  return new Set(off ? ["dev_holding"] : []);
 }
 
 export function apply(claim: Claim, evidence: EvidenceSet, disabled: Set<Claim["type"]> = disabledTypes()): RuleResult {

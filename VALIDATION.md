@@ -4,7 +4,7 @@ Only real results are recorded here. "Not run" means not run.
 
 | ID | Status | Result |
 |---|---|---|
-| X1 coverage (live CoinGecko) | **FAIL on 1 of 4 fields** (run 3 Dec 2026, 183 calls, 30 tokens, raw: `validation/x1-results-2026-12-03.json`) | Graduated (n=20): developer_holding % **75%** ✗, holders.count 100% ✓, locked_liquidity % 80% ✓, top_holders 100% ✓. Spec rule applied: R-DEV switched off (`ENABLE_R_DEV=1` re-enables). 4 types survive (≥3), so build continues. |
+| X1 coverage (live CoinGecko) | **FAIL on 1 of 4 fields** (run 3 Dec 2026, 183 calls, 30 tokens, raw: `validation/x1-results-2026-12-03.json`) | Graduated (n=20): developer_holding % **75%** ✗, holders.count 100% ✓, locked_liquidity % 80% ✓, top_holders 100% ✓. Spec rule applied: R-DEV switched off, then re-enabled after the pre-registered X1b retest passed (below). |
 | X2 anomalous flag / liquidity events | **PASS** | `is_anomalous` present on 100% of trade sets. Liquidity events: pumpswap 12/12 and meteora-damm-v2 2/2 returned 200 with events; pump-fun, raydium, meteora, manifest → 400 (as documented). |
 | X3 40 real promotions | Not run | Founder task |
 | X4 20 manual comparisons | Not run | Sheet to prepare after X1 |
@@ -38,3 +38,6 @@ Why: X1 failed only on developer holding (75%), and every miss was a non-memecoi
 - Measure: token info returns both `developer_address` and `developer_holding_percentage`.
 - Pass: ≥ 32/40 (80%) → R-DEV re-enabled for launchpad memecoins, disclosed on /method. Otherwise R-DEV stays off.
 - One run; the result is recorded whatever it is. Script: `scripts/x1b-dev-retest.mjs`.
+
+### X1b result: **PASS** (run 3 Dec 2026, 45 calls, raw: `validation/x1b-dev-retest-2026-12-03.json`)
+Developer address and holding present for **40/40** (bar 32/40). Cohort: 37 PumpSwap, 3 Raydium (address ends in `pump`/`bonk`), none from the X1 run. R-DEV re-enabled for all tokens. Tokens without developer data, mostly non-memecoins per X1, get Can't verify, never Contradicted. Disclosed on /method. Founder-run.

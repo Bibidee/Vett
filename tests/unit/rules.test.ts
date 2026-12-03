@@ -116,8 +116,11 @@ describe("INV-02 and scope", () => {
 });
 
 describe("X1 gate", () => {
-  it("dev_holding is Can't verify TYPE_DISABLED by default", () => {
-    const r = applyRule(claim({ type: "dev_holding", operator: "<=", value: 0 }), ev({ info: { developerHoldingPct: 31 } }));
+  it("dev_holding is on by default (X1b pass)", () => {
+    expect(applyRule(claim({ type: "dev_holding", operator: "<=", value: 0 }), ev({ info: { developerHoldingPct: 31 } })).verdict).toBe("contradicted");
+  });
+  it("a disabled type is Can't verify TYPE_DISABLED", () => {
+    const r = applyRule(claim({ type: "dev_holding", operator: "<=", value: 0 }), ev({ info: { developerHoldingPct: 31 } }), new Set(["dev_holding"]));
     expect(r.verdict).toBe("cant_verify"); expect(r.reason).toBe("TYPE_DISABLED");
   });
 });

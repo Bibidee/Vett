@@ -1,0 +1,290 @@
+{
+  "ranAt": "2026-12-03T12:51:21.149Z",
+  "N": 40,
+  "PASS": 32,
+  "hit": 40,
+  "verdict": "PASS",
+  "calls": 45,
+  "cohort": [
+    {
+      "token": "8TiMkgvsrat9tM2esko8zVTt99LZLpefUM4SnZaziXaQ",
+      "dex": "pumpswap",
+      "name": "QI / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "kQ7vLoHAyf8PMdBY92uZMdnHyioD9kHPj66hJGz9CBD",
+      "dex": "pumpswap",
+      "name": "PQC / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "BvDo9voZGZhZ4CkLMsPwJ7tyoTfv2gTnDxzYEbnuM9Ad",
+      "dex": "pumpswap",
+      "name": "ishoespeed / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "HZaqG2tQp82rWueMWVAAvsVdHZh1GUXzbKFqBAdLpump",
+      "dex": "pumpswap",
+      "name": "q/acc / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump",
+      "dex": "pumpswap",
+      "name": "mihao / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2",
+      "dex": "pumpswap",
+      "name": "TROLL / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump",
+      "dex": "pumpswap",
+      "name": "ANSEM / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "BWabxsjy6CuB27AQ5F877XXnZjb2q6fwttMhezWjpump",
+      "dex": "pumpswap",
+      "name": "S-CLAUDIA / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "4ZKxbtKDv9MF34Mc3AfF1qf7qqquBgwuxV87SAeNDvvj",
+      "dex": "pumpswap",
+      "name": "PQC / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "38M2z4UCfZEkUHFzD48vhKQhFhNyRGto8pZbLjNipump",
+      "dex": "pumpswap",
+      "name": "JIMMY / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "5Bca3oUBDCawrf5WCShW25d2jLJ6hVLXXTn9kpLspump",
+      "dex": "pumpswap",
+      "name": "WEIRDCORE / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "B34nXKzCgsJb9ChLuSHPRpXLE3WFSWyeT8Cqkzzmpump",
+      "dex": "pumpswap",
+      "name": "FIONA / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "Hg5Ja55T5wESq4vyFoiVCMeHXtGyVA69X2UHq8hgpump",
+      "dex": "pumpswap",
+      "name": "baton / PUMP",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "DtcicPCKTKeAh7TDEzTym3hXeoHAoMiBdYJhMYxZpump",
+      "dex": "pumpswap",
+      "name": "CBUCKS / USDC",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "2NKSnoNPoysEdBop4xpYZtkXTWXhPJYaVaRmKuRapump",
+      "dex": "pumpswap",
+      "name": "MoonMan / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "GeGrjnLfeHs5snvTRrVZMcHjtKbceiZ5iLa2m8Uvpump",
+      "dex": "pumpswap",
+      "name": "BUFFETT / BRK.Bx",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "3gZmTYQwXBLj9cH1DCbH6xrv2xchP7DvpwoxnLx1z3q6",
+      "dex": "pumpswap",
+      "name": "DELIA / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "8J69rbLTzWWgUJziFY8jeu5tDwEPBwUz4pKBMr5rpump",
+      "dex": "pumpswap",
+      "name": "WOJAK / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "5tCju6YNxHq5zrA6tGndr6F7TK42mpUFmeE31cSFpump",
+      "dex": "pumpswap",
+      "name": "swordcat / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump",
+      "dex": "pumpswap",
+      "name": "neet / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "9hjBLBrc7WZW2H8UQvBAvG5WiTZotXUv2Bdcn4f4pump",
+      "dex": "pumpswap",
+      "name": "DCTY / TTWO",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump",
+      "dex": "raydium",
+      "name": "pippin / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "63jDWWFwp25ChLvsofbVRMprRbhiXuWoWVxrwFfypump",
+      "dex": "pumpswap",
+      "name": "DEXDATA / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "E34jN7HCA9HMxicogDF2pp46TxKJHRZqPDtZYJfyuzV1",
+      "dex": "pumpswap",
+      "name": "2027 / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "GTBxUiw6wJdmmkCGZgRHLyYxqu1vG4KtRpeox6yDpump",
+      "dex": "pumpswap",
+      "name": "JEANPHIL / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "y1AZt42vceCmStjW4zetK3VoNarC1VxJ5iDjpiupump",
+      "dex": "raydium",
+      "name": "FARTBOY / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "Hmeju3J16Cbx1D6snGFNDGTV32AS9TYPaXyVYHBqpump",
+      "dex": "pumpswap",
+      "name": "2027 / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "6AJcP7wuLwmRYLBNbi825wgguaPsWzPBEHcHndpRpump",
+      "dex": "raydium",
+      "name": "VINE / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "FGace7vBbBsQJpWkjJXUtg8JcB8QrN7n7EHMZtjzqPgC",
+      "dex": "pumpswap",
+      "name": "USAR / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "3HkYEjXW9TNsHCFfu3LwPDaT1aevGbZtun64XZij6Ya9",
+      "dex": "pumpswap",
+      "name": "Buffett / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "Gc3bP61wzDEEU9rKUPin8ELiVveSwoivDS5YjfSTGvGw",
+      "dex": "pumpswap",
+      "name": "Claude AI / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "xpJuEyowpDq8JwNj5ZGogGazR2dMsPFZMJEsYie5nEP",
+      "dex": "pumpswap",
+      "name": "BEAST / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "HCKWB2MAhNbfeafDSnxiKzfUP9CmBawnyXJ67hbodF5e",
+      "dex": "pumpswap",
+      "name": "FLASET / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "265o1hj3Lo38pqwVHMT6N6Y8etuAJeenhPa6iXoqWuKv",
+      "dex": "pumpswap",
+      "name": "GOTF / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "52XxK8ukFmxHULYY7e6hgScTaYpE5EWo7ff1uCTyK6xD",
+      "dex": "pumpswap",
+      "name": "NAIWA / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "83NZ9rbt1Lo41adWjgyjePaEXmnYH1VaUi3LNG7fUPWg",
+      "dex": "pumpswap",
+      "name": "CI / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "BeokAXwGCUCpAvxFuAW2Ax63AExMp2wUtEoZQgxTrCgr",
+      "dex": "pumpswap",
+      "name": "SEED / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "A8RtsANAkrG61w8mJUTStrnvmxhANiuQ62qQ31vXCWoj",
+      "dex": "pumpswap",
+      "name": "UKFLMS / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "9hM1Y6nfGFCea2ZKwsCYQEYDu9fZm5qXBRy6e6xV1KBJ",
+      "dex": "pumpswap",
+      "name": "Biscuit / SOL",
+      "info_status": 200,
+      "dev": true
+    },
+    {
+      "token": "2mGd4AoxgPuweEqLMVLQ5BWP9RrQAv7NcbFbFSFPan8i",
+      "dex": "pumpswap",
+      "name": "QEN / SOL",
+      "info_status": 200,
+      "dev": true
+    }
+  ]
+}
