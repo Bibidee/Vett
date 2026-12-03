@@ -9,7 +9,7 @@ const ICON = { supported: "✓", contradicted: "×", cant_verify: "?" } as const
 const WORD = { supported: "Supported", contradicted: "Contradicted", cant_verify: "Can’t verify" } as const;
 const REASONS: Record<string, string> = {
   OUT_OF_SCOPE: "not checkable onchain", NO_POOL: "no pool found", EVIDENCE_UNAVAILABLE: "data unavailable", FIELD_MISSING: "field not returned",
-  BETWEEN_THRESHOLDS: "between rule thresholds", STALE_OR_UNDATED: "data too old", NO_REMOVAL_DATA: "removals unchecked", AMBIGUOUS_CLAIM: "claim too vague", RULE_ERROR: "rule error",
+  BETWEEN_THRESHOLDS: "between rule thresholds", STALE_OR_UNDATED: "data too old", NO_REMOVAL_DATA: "removals unchecked", AMBIGUOUS_CLAIM: "claim too vague", RULE_ERROR: "rule error", TYPE_DISABLED: "claim type switched off",
 };
 const STEPS = ["Reading claims", "Fetching evidence", "Applying rules", "Writing receipt"];
 const ERR: Record<string, string> = { EXTRACTION_FAILED: "We couldn’t read claims from that text.", UNSUPPORTED_TOKEN: "This token is the quote side of its main pool, so it can’t be checked.", INTERNAL_ERROR: "Something went wrong on our side." };

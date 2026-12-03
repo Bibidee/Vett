@@ -4,8 +4,8 @@ Only real results are recorded here. "Not run" means not run.
 
 | ID | Status | Result |
 |---|---|---|
-| X1 coverage (live CoinGecko) | **Not run** | Needs `CG_PRO_API_KEY`. Run `npm run x1`, paste `x1-results.json` summary here. |
-| X2 anomalous flag / liquidity events | **Not run** | Same run. |
+| X1 coverage (live CoinGecko) | **FAIL on 1 of 4 fields** (run 3 Dec 2026, 183 calls, 30 tokens, raw: `validation/x1-results-2026-12-03.json`) | Graduated (n=20): developer_holding % **75%** ✗, holders.count 100% ✓, locked_liquidity % 80% ✓, top_holders 100% ✓. Spec rule applied: R-DEV switched off (`ENABLE_R_DEV=1` re-enables). 4 types survive (≥3), so build continues. |
+| X2 anomalous flag / liquidity events | **PASS** | `is_anomalous` present on 100% of trade sets. Liquidity events: pumpswap 12/12 and meteora-damm-v2 2/2 returned 200 with events; pump-fun, raydium, meteora, manifest → 400 (as documented). |
 | X3 40 real promotions | Not run | Founder task |
 | X4 20 manual comparisons | Not run | Sheet to prepare after X1 |
 | T-01 input validation | Pass (unit, `tests/unit/input.test.ts`) | 5 cases |
@@ -25,3 +25,9 @@ Only real results are recorded here. "Not run" means not run.
 | T-15 independent users | Not run | |
 
 Unit run: 50 tests passing (`npx vitest run`). Fixtures are **synthetic**, built from the documented response shapes, not recorded live data.
+
+## X1 notes (founder-run)
+- All 5 graduated tokens lacking developer data were non-memecoins: 3 tokenized stocks (BRK.Bx, NVDAx, SPCXx), USDG, and a USDT look-alike. All 15 graduated launchpad memecoins had it. The gate was still applied as written; re-enabling R-DEV is an owner decision.
+- New-pool cohort: holders and top holders 0% (bonding-curve tokens). Expected; most of those return Can't verify.
+- **Risk for X4:** 3 PumpSwap pools report locked_liquidity_percentage ≈ 0.0000000005%, while most report 100%. If that is a data artefact, R-LIQ would wrongly Contradict "LP burned". Must be hand-checked in X4 before launch.
+- CoinGecko `mint_authority`/`freeze_authority` come back as "no"/"yes"/null. R-AUTH uses Solana RPC instead, as specified.

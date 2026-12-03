@@ -57,8 +57,7 @@ describe("T-07 failure injection: CoinGecko 429/500 -> Can't verify only", () =>
   it("healthy upstream gives the documented verdicts", async () => {
     const { c } = await run(null);
     const by = Object.fromEntries(c.card!.claims.map((x) => [x.type, x]));
-    expect(by.dev_holding.verdict).toBe("contradicted");
-    expect(by.dev_holding.actual).toMatchObject({ developerHoldingPct: 31 });
+    expect(by.dev_holding.reason).toBe("TYPE_DISABLED"); // X1 gate
     expect(by.holder_count.verdict).toBe("contradicted");
     expect(by.liquidity_locked.reason).toBe("NO_REMOVAL_DATA"); // raydium: no E6, never Supported on locked% alone
     expect(by.other.reason).toBe("OUT_OF_SCOPE");

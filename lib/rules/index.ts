@@ -9,7 +9,18 @@ import { applyTop10 } from "./top10";
 export const RULES_VERSION_DEFAULT = "1.0.0";
 
 /** Pure: (claim, evidence) -> verdict. Any exception becomes Can't verify (P0-04). */
-export function apply(claim: Claim, evidence: EvidenceSet): RuleResult {
+/**
+ * Claim types switched off by the X1 gate (spec section 10). X1 on 3 Dec 2026: developer holding
+ * populated for 75% of graduated tokens (< 80%), so R-DEV is disabled unless ENABLE_R_DEV=1.
+ */
+export function disabledTypes(): Set<Claim["type"]> {
+  const on = typeof process !== "undefined" && process.env?.ENABLE_R_DEV === "1";
+  return new Set(on ? [] : ["dev_holding"]);
+}
+
+export function apply(claim: Claim, evidence: EvidenceSet, disabled: Set<Claim["type"]> = disabledTypes()): RuleResult {
+  if (disabled.has(claim.type))
+    return cant("R-OFF", "TYPE_DISABLED", "This claim type is switched off: the data source does not cover it reliably enough yet.");
   try {
     switch (claim.type) {
       case "liquidity_locked": return applyLiq(claim, evidence);

@@ -1,4 +1,4 @@
-import { RULES_TABLE } from "@/lib/rules";
+import { RULES_TABLE, disabledTypes } from "@/lib/rules";
 import { env } from "@/lib/env";
 import { loadKeypair } from "@/lib/receipt";
 
@@ -17,7 +17,7 @@ export default function Method() {
       <p>Vett checks the factual claims in a token promotion against onchain data. <strong>A language model only turns text into typed claims.</strong> It sees no data and decides nothing. Fixed, versioned rules (below) decide each verdict. Missing, stale or ambiguous data always gives Can’t verify, never Contradicted.</p>
       <h2>Rules v{env.rulesVersion}</h2>
       <table className="rules"><thead><tr><th>Rule</th><th>Supported if</th><th>Contradicted if</th></tr></thead><tbody>
-        {RULES_TABLE.map((r) => <tr key={r.id}><td><strong>{r.id}</strong><br />{r.name}</td><td>{r.supported}</td><td>{r.contradicted}</td></tr>)}
+        {RULES_TABLE.map((r) => <tr key={r.id}><td><strong>{r.id}</strong><br />{r.name}{r.id === "R-DEV" && disabledTypes().has("dev_holding") && <><br /><em>Switched off: in our 3 Dec 2026 coverage test, developer data came back for 75% of graduated tokens (bar: 80%).</em></>}</td><td>{r.supported}</td><td>{r.contradicted}</td></tr>)}
       </tbody></table>
       <p className="small">Anything between the two columns, or with a required field missing, is Can’t verify. Claims about anything else (listings, partnerships, price, team) are Can’t verify: not checkable onchain. Organic volume can never be Supported.</p>
       <h2>Data sources</h2>

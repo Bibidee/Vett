@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { apply } from "@/lib/rules";
+import { apply as applyRule } from "@/lib/rules";
 import type { Claim, EvidenceSet, InfoData, LiqEvent, PoolData } from "@/lib/types";
 
+// Rule logic is tested with every type enabled; the X1 gate is tested separately.
+const apply = (c: Claim, e: EvidenceSet) => applyRule(c, e, new Set());
 const NOW = "2026-12-03T12:00:00Z";
 const ok = <T,>(data: T, path = "/x") => ({ state: "ok" as const, data, path, httpStatus: 200, fetchedAt: NOW });
 const info = (p: Partial<InfoData> = {}): InfoData => ({ developerAddress: "Dev1", developerHoldingPct: 0, holdersCount: 1000, top10Pct: 20, holdersUpdatedAt: "2026-12-03T06:00:00Z", ...p });
@@ -110,5 +112,12 @@ describe("INV-02 and scope", () => {
   });
   it("no explanation contains scam/rug (INV-03)", () => {
     for (const t of types) expect(JSON.stringify(apply(base(t), ev()))).not.toMatch(/scam|rug/i);
+  });
+});
+
+describe("X1 gate", () => {
+  it("dev_holding is Can't verify TYPE_DISABLED by default", () => {
+    const r = applyRule(claim({ type: "dev_holding", operator: "<=", value: 0 }), ev({ info: { developerHoldingPct: 31 } }));
+    expect(r.verdict).toBe("cant_verify"); expect(r.reason).toBe("TYPE_DISABLED");
   });
 });

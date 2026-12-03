@@ -12,8 +12,10 @@ Format: date · decision · reason.
   - E5 trades: `include_anomalous`, `trading_period` (1d|7d|30d), `per_page` 1–300 are Analyst-only; attribute `is_anomalous`.
   - E4 top holders: `data.attributes.holders[]` with `percentage` string; max 40 on Solana.
 - 2026-12-03 · Receipt wallet is created by the owner, not by me. · Passing a generated secret key to Vercel needs it in my context; the sandbox denied reading it and I did not work around that. Owner generates the wallet, sets `RECEIPT_SECRET_KEY` in Vercel, funds it. I only need the public address.
-- 2026-12-03 · DEX ids `pumpswap` and `meteora-damm-v2` for E6 gating are **unverified guesses**. Confirm from the X1 run (`byDex` table) and fix `LIQ_EVENT_DEXES` in `lib/evidence/coingecko.ts`. Until then, R-LIQ on a mismatched id simply can't be Supported (safe direction).
+- 2026-12-03 · E6 DEX ids `pumpswap` and `meteora-damm-v2`: confirmed by the X1 run (only those returned 200).
 - 2026-12-03 · Retry-on-view only for failed receipts or ones stuck >90 s, so status polling can't double-send memos.
 - 2026-12-03 · Browser Verify uses the public Solana RPC for the receipt's network (CORS-enabled), not the server's RPC URL.
 - 2026-12-03 · Home-page sample uses illustrative promotion text with a real token (BONK) and says so. No fabricated "real example".
 - 2026-12-03 · Next.js 16 / React 19 / vitest 5 / zod 4 installed as latest at build time; pinned by package-lock.
+- 2026-12-03 · CoinGecko key stored as a Vercel **sensitive** env var (Production + Preview) and as a network-proxy credential for this cloud environment. No copy in any file. Local scripts run with `CG_PRO_API_KEY=proxy-injected NODE_USE_ENV_PROXY=1`, so Node fetch goes through the injecting proxy.
+- 2026-12-03 · X1 gate applied literally: R-DEV disabled (flag `ENABLE_R_DEV`). Disabled types return Can't verify `TYPE_DISABLED`, never a verdict.
