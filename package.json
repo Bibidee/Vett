@@ -1,0 +1,43 @@
+{
+  "name": "vett",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "hooks": "git config core.hooksPath .githooks",
+    "db:push": "drizzle-kit push",
+    "x1": "node --env-file=.env scripts/x1-coverage.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@neondatabase/serverless": "^1.2.2",
+    "@solana/web3.js": "^1.99.0",
+    "canonicalize": "^5.1.0",
+    "drizzle-orm": "^0.45.4",
+    "grammy": "^1.48.0",
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ulid": "^3.0.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
