@@ -1,0 +1,32 @@
+import canonicalize from "canonicalize";
+import { createHash } from "node:crypto";
+import type { Claim, EvidenceRef, RuleResult } from "./types";
+
+export interface CardClaim {
+  type: Claim["type"]; span: string; operator: Claim["operator"]; value: number | null; unit: Claim["unit"]; authority: Claim["authority"];
+  verdict: RuleResult["verdict"]; actual: RuleResult["actual"]; rule: string; reason: string; explanation: string; evidence: EvidenceRef[];
+}
+export interface Card {
+  v: 1; checkId: string; token: string; pool: string | null; dex: string | null; rulesVersion: string;
+  text: string; checkedAt: string; claims: CardClaim[];
+}
+
+export function buildCard(i: { checkId: string; token: string; pool: string | null; dex: string | null; rulesVersion: string; text: string; checkedAt: string; claims: Claim[]; results: RuleResult[] }): Card {
+  return {
+    v: 1, checkId: i.checkId, token: i.token, pool: i.pool, dex: i.dex, rulesVersion: i.rulesVersion, text: i.text, checkedAt: i.checkedAt,
+    claims: i.claims.map((c, n) => {
+      const r = i.results[n];
+      return { type: c.type, span: c.span, operator: c.operator, value: c.value, unit: c.unit, authority: c.authority,
+        verdict: r.verdict, actual: r.actual, rule: r.ruleId, reason: r.reason, explanation: r.explanation, evidence: r.evidence };
+    }),
+  };
+}
+
+/** RFC 8785 JCS then SHA-256 (hex). Anyone can recompute this from the public card JSON. */
+export function canonicalCard(card: Card): string {
+  const s = canonicalize(card);
+  if (s === undefined) throw new Error("CANONICALIZE_FAILED");
+  return s;
+}
+export const hashCard = (card: Card): string => createHash("sha256").update(canonicalCard(card), "utf8").digest("hex");
+export const memoFor = (checkId: string, hash: string) => `vett:v1:${checkId}:${hash}`;
