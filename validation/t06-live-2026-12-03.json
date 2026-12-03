@@ -1,0 +1,127 @@
+[
+  {
+    "token": "As3rxG4S3zAfWiKfxdJmZNP2YERkif94yio9MZ7Jpump",
+    "dex": "pumpswap",
+    "pool": "uGJxymSRLaYrFMk2PKM4x9Q2oCFmYt3cKaQDvtcjwBU",
+    "info": "ok",
+    "infoData": {
+      "developerAddress": "HPzWfoAcogVQPxx65zQ1s5QF23ib5ecjCFytxE5Je1Dt",
+      "developerHoldingPct": 0,
+      "holdersCount": 4592,
+      "top10Pct": 27.023,
+      "holdersUpdatedAt": "2026-12-03T12:05:51Z"
+    },
+    "pool_": {
+      "lockedLiquidityPct": 94.0094186337529,
+      "reserveUsd": 36843.6382,
+      "dex": "pumpswap"
+    },
+    "liq": {
+      "n": 0
+    },
+    "authority": {
+      "mint": null,
+      "freeze": null
+    }
+  },
+  {
+    "token": "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
+    "dex": "pumpswap",
+    "pool": "Fe7bpDYCs74GqiCUF14HwgUMToPKV1d9mDYVX5BTohFr",
+    "info": "ok",
+    "infoData": {
+      "developerAddress": "bwamJzztZsepfkteWRChggmXuiiCQvpLqPietdNfSXa",
+      "developerHoldingPct": 0,
+      "holdersCount": 18292,
+      "top10Pct": 20.6675,
+      "holdersUpdatedAt": "2026-12-03T12:05:09Z"
+    },
+    "pool_": {
+      "lockedLiquidityPct": 100,
+      "reserveUsd": 463923.072,
+      "dex": "pumpswap"
+    },
+    "liq": {
+      "n": 2
+    },
+    "authority": {
+      "mint": null,
+      "freeze": null
+    }
+  },
+  {
+    "token": "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4",
+    "dex": "raydium",
+    "pool": "3xwCGDWimy9xYBiWBbjwfhsSMsVbVdGMFeapBBbve391",
+    "info": "ok",
+    "infoData": {
+      "developerAddress": null,
+      "developerHoldingPct": null,
+      "holdersCount": 6875,
+      "top10Pct": 28.2617,
+      "holdersUpdatedAt": "2026-12-03T12:05:22Z"
+    },
+    "pool_": {
+      "lockedLiquidityPct": 99.8400000003316,
+      "reserveUsd": 68890.3213,
+      "dex": "raydium"
+    },
+    "liq": {
+      "state": "skipped"
+    },
+    "authority": {
+      "mint": null,
+      "freeze": null
+    }
+  },
+  {
+    "token": "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv",
+    "dex": "meteora-damm-v2",
+    "pool": "EDJdCNijPJwEL28mHWQteNDoRC1RfZG1iqB5XezW9bp7",
+    "info": "ok",
+    "infoData": {
+      "developerAddress": null,
+      "developerHoldingPct": null,
+      "holdersCount": 48,
+      "top10Pct": 99.7942,
+      "holdersUpdatedAt": "2026-12-03T12:01:59Z"
+    },
+    "pool_": {
+      "lockedLiquidityPct": null,
+      "reserveUsd": 12224409.9755,
+      "dex": "meteora-damm-v2"
+    },
+    "liq": {
+      "n": 2
+    },
+    "authority": {
+      "mint": null,
+      "freeze": null
+    }
+  },
+  {
+    "token": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+    "dex": "raydium-clmm",
+    "pool": "7a8xxAJBELDo6P9dikSYctdw6ce8F4mWr3ahcAD8Ao49",
+    "info": "ok",
+    "infoData": {
+      "developerAddress": "jjse5z4k1Ks5xKw2hs3a6zXCcLpvHLcafVQ4Ar82zkD",
+      "developerHoldingPct": 0,
+      "holdersCount": 116586,
+      "top10Pct": 20.4784,
+      "holdersUpdatedAt": "2026-12-03T12:08:12Z"
+    },
+    "pool_": {
+      "lockedLiquidityPct": null,
+      "reserveUsd": 937876.4954,
+      "dex": "raydium-clmm"
+    },
+    "liq": {
+      "state": "skipped"
+    },
+    "authority": {
+      "mint": null,
+      "freeze": null
+    }
+  }
+]

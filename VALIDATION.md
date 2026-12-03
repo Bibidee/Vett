@@ -13,7 +13,7 @@ Only real results are recorded here. "Not run" means not run.
 | T-03 injection | Partly: span-substring + schema checks pass in unit tests; live LLM test **not run** | |
 | T-04 rule boundaries | Pass (unit, `tests/unit/rules.test.ts`) | every threshold ±epsilon |
 | T-05 manual agreement | Not run | |
-| T-06 live parse of E1–E4, E6 | Not run | Needs key |
+| T-06 live parse of E1–E3, E6, S1 | **Pass** (3 Dec 2026, `npm run test:live`, raw: `validation/t06-live-2026-12-03.json`) | 5 real tokens (2 PumpSwap, Raydium, Raydium CLMM, Meteora DAMM v2): info, pool and RPC authority all parsed; E6 called only for PumpSwap/DAMM v2. E4 (top holders) is not used by P0 rules, so it is not called. |
 | T-07 failure injection | Pass (unit, synthetic upstream) | 429 and 500 on all CoinGecko calls → only Can't verify; receipt failure keeps verdicts |
 | T-08 E2E XSS | Unit part pass (highlight is slicing); Playwright **not run** | |
 | T-09 21st request → 429 | Counter unit-tested; live **not run** | |
