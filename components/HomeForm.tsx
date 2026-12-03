@@ -1,0 +1,51 @@
+"use client";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+
+const SAMPLE_TEXT = "$BONK is the community dog coin. LP burned, dev holds 0%, 100k+ holders, mint and freeze authority renounced. CEX listing next week!";
+const SAMPLE_TOKEN = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+const ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+export function HomeForm() {
+  const router = useRouter();
+  const sp = useSearchParams();
+  const [text, setText] = useState(sp.get("text") ?? "");
+  const [addr, setAddr] = useState(sp.get("token") ?? "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [banner, setBanner] = useState<string | null>(null);
+  const addrBad = addr.trim() !== "" && !ADDR.test(addr.trim());
+  const textBad = text.length > 4000;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setErr(null); setBanner(null);
+    try {
+      const res = await fetch("/api/checks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, tokenAddress: addr.trim() || undefined }) });
+      const j = await res.json();
+      if (res.status === 201) return router.push(`/c/${j.id}`);
+      if (res.status === 429) setBanner(`Too many checks from your network. Try again in about ${Math.ceil((j.retryAfterSec ?? 1200) / 60)} minutes.`);
+      else if (j.error === "INVALID_ADDRESS") setErr("That doesn't look like a Solana token address.");
+      else if (j.error === "TEXT_LENGTH") setErr("Promotion text must be 20 to 4,000 characters.");
+      else if (j.error === "UNSUPPORTED_TOKEN") setErr("SOL and stablecoins can't be checked: this check is for a token traded against them.");
+      else setBanner("Something went wrong. Please try again.");
+    } catch { setBanner("Network error. Please try again."); } finally { setBusy(false); }
+  }
+  return (
+    <form onSubmit={submit} aria-describedby="status">
+      <label htmlFor="text">Promotion text</label>
+      <textarea id="text" value={text} onChange={(e) => setText(e.target.value)} aria-invalid={textBad} placeholder="Paste the promotion, e.g. “LP burned, dev holds 0%, 5k holders, renounced”" />
+      <div className="small">{text.length} / 4,000</div>
+      {textBad && <div className="err">Text is too long (max 4,000 characters).</div>}
+      <label htmlFor="addr">Token address <span className="small">(optional if it appears in the text)</span></label>
+      <input id="addr" type="text" value={addr} onChange={(e) => setAddr(e.target.value)} className="mono" spellCheck={false} autoComplete="off" aria-invalid={addrBad} />
+      {addrBad && <div className="err">That doesn’t look like a Solana address.</div>}
+      {err && <div className="err" role="alert">{err}</div>}
+      <div id="status" aria-live="polite">{banner && <div className="banner" role="alert">{banner}</div>}</div>
+      <div className="actions">
+        <button className="primary" type="submit" disabled={busy || text.trim().length < 20 || textBad || addrBad}>{busy ? "Checking…" : "Check"}</button>
+        <button type="button" onClick={() => { setText(SAMPLE_TEXT); setAddr(SAMPLE_TOKEN); }}>Try a sample</button>
+      </div>
+      <p className="small">The sample text is illustrative; the token address is a real Solana token. Results are the live data at the moment you check.</p>
+    </form>
+  );
+}
