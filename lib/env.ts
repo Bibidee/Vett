@@ -1,0 +1,16 @@
+/** Server-only config. Never import from a client component (INV-06). */
+import "server-only";
+export const env = {
+  get cgKey() { return process.env.CG_PRO_API_KEY ?? ""; },
+  get llmKey() { return process.env.LLM_API_KEY ?? ""; },
+  get llmModel() { return process.env.LLM_MODEL || "claude-haiku-5-5"; },
+  get databaseUrl() { return process.env.DATABASE_URL ?? ""; },
+  get network() { return process.env.SOLANA_NETWORK || "mainnet-beta"; },
+  get rpcUrl() { return process.env.SOLANA_RPC_URL || (this.network === "devnet" ? "https://api.devnet.solana.com" : "https://api.mainnet-beta.solana.com"); },
+  get receiptKey() { return process.env.RECEIPT_SECRET_KEY ?? ""; },
+  get tgToken() { return process.env.TELEGRAM_BOT_TOKEN ?? ""; },
+  get tgSecret() { return process.env.TELEGRAM_WEBHOOK_SECRET ?? ""; },
+  get rulesVersion() { return process.env.RULES_VERSION || "1.0.0"; },
+  get baseUrl() { return process.env.PUBLIC_BASE_URL || ""; },
+  get ipSalt() { return process.env.IP_HASH_SALT ?? ""; },
+};
