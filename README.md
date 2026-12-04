@@ -6,11 +6,11 @@ Paste a Solana token promotion and get a per-claim verdict (Supported / Contradi
 
 **Live:** https://vett-orcin.vercel.app · **Telegram:** [@VettCheckBot](https://t.me/VettCheckBot) · **Track:** Analytics, Data & Media
 
-| Home | Verdict card | Mobile |
-|---|---|---|
-| ![Home](docs/screenshots/home.png) | ![Card](docs/screenshots/card.png) | ![Mobile](docs/screenshots/card-mobile.png) |
+| Home (replays a real check) | Verdict card | Receipt verified in the browser | Mobile |
+|---|---|---|---|
+| ![Home](docs/screenshots/home.png) | ![Card](docs/screenshots/card.png) | ![Verify](docs/screenshots/verify.png) | ![Mobile](docs/screenshots/card-mobile.png) |
 
-Screenshots show a real check of a real token on 4 Dec 2026 (live data; the receipt was still pending in that local run).
+All screenshots show real checks of real tokens (4 Dec 2026, live data). The verify screenshot is production, devnet receipt.
 
 ## How it works
 1. Fixed patterns turn the text into typed claims (free, no model). When `OPENAI_API_KEY` is set, OpenAI `gpt-5.4-mini` does this instead with one forced strict tool (`record_claims`) and no data; if it fails, patterns are used. The card records which extractor ran. Spans must appear verbatim or the claim is dropped.
