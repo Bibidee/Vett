@@ -12,6 +12,11 @@ export const env = {
   get tgToken() { return process.env.TELEGRAM_BOT_TOKEN ?? ""; },
   get tgSecret() { return process.env.TELEGRAM_WEBHOOK_SECRET ?? ""; },
   get rulesVersion() { return process.env.RULES_VERSION || "1.0.0"; },
-  get baseUrl() { return process.env.PUBLIC_BASE_URL || ""; },
+  /** PUBLIC_BASE_URL, else Vercel's own system URLs (production domain or this deployment). */
+  get baseUrl() {
+    if (process.env.PUBLIC_BASE_URL) return process.env.PUBLIC_BASE_URL.replace(/\/$/, "");
+    const host = process.env.VERCEL_ENV === "production" ? process.env.VERCEL_PROJECT_PRODUCTION_URL : process.env.VERCEL_URL;
+    return host ? `https://${host}` : "";
+  },
   get ipSalt() { return process.env.IP_HASH_SALT ?? ""; },
 };
