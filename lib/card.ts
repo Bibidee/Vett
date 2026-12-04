@@ -16,16 +16,23 @@ export interface CardContext {
   holders: number | null; distribution: { top10: number | null; d11_20: number | null; d21_40: number | null; rest: number | null } | null;
   chart: [number, number][]; chartTimeframe: string | null; sourcePaths: string[];
 }
+/** v2: binds the expected receipt signer and network into the hashed artifact, plus an evidence manifest. */
+export interface Seal { network: string; signer: string; memoVersion: "v2" }
+export interface Manifest { ruleset: string; rules: Record<string, string>; evidence: { key: string; path: string; fetchedAt: string | null; httpStatus: number | null; ok: boolean; data: unknown }[]; note: string }
 export interface Card {
-  v: 1; checkId: string; token: string; pool: string | null; dex: string | null; rulesVersion: string; extractor: string;
+  v: 1 | 2;
+  seal?: Seal;
+  manifest?: Manifest; checkId: string; token: string; pool: string | null; dex: string | null; rulesVersion: string; extractor: string;
   text: string; checkedAt: string; claims: CardClaim[];
   context?: CardContext;
 }
 
-export function buildCard(i: { context?: CardContext; checkId: string; token: string; pool: string | null; dex: string | null; rulesVersion: string; extractor: string; text: string; checkedAt: string; claims: Claim[]; results: RuleResult[] }): Card {
+export function buildCard(i: { seal?: Seal; manifest?: Manifest; context?: CardContext; checkId: string; token: string; pool: string | null; dex: string | null; rulesVersion: string; extractor: string; text: string; checkedAt: string; claims: Claim[]; results: RuleResult[] }): Card {
   return {
     ...(i.context ? { context: i.context } : {}),
-    v: 1, checkId: i.checkId, token: i.token, pool: i.pool, dex: i.dex, rulesVersion: i.rulesVersion, extractor: i.extractor, text: i.text, checkedAt: i.checkedAt,
+    ...(i.seal ? { seal: i.seal } : {}),
+    ...(i.manifest ? { manifest: i.manifest } : {}),
+    v: i.seal ? 2 : 1, checkId: i.checkId, token: i.token, pool: i.pool, dex: i.dex, rulesVersion: i.rulesVersion, extractor: i.extractor, text: i.text, checkedAt: i.checkedAt,
     claims: i.claims.map((c, n) => {
       const r = i.results[n];
       return { type: c.type, span: c.span, operator: c.operator, value: c.value, unit: c.unit, authority: c.authority,
@@ -43,4 +50,4 @@ export function canonicalCard(card: Card): string {
   return s;
 }
 export const hashCard = (card: Card): string => createHash("sha256").update(canonicalCard(card), "utf8").digest("hex");
-export const memoFor = (checkId: string, hash: string) => `vett:v1:${checkId}:${hash}`;
+export const memoFor = (checkId: string, hash: string, version: "v1" | "v2" = "v2") => `vett:${version}:${checkId}:${hash}`;

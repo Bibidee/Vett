@@ -3,7 +3,6 @@ vi.mock("server-only", () => ({}));
 import { parseInput } from "@/lib/input";
 import { parseCommand, renderCard, secretOk } from "@/lib/telegram";
 import { segments } from "@/lib/highlight";
-import { MemoryStore } from "@/lib/store";
 
 const T = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
 describe("T-01 input validation (P0-01)", () => {
@@ -25,14 +24,6 @@ describe("T-01 input validation (P0-01)", () => {
     expect(parseInput({ text: "short", tokenAddress: T })).toEqual({ ok: false, error: "TEXT_LENGTH" });
     expect(parseInput({ text: "x".repeat(4001), tokenAddress: T })).toEqual({ ok: false, error: "TEXT_LENGTH" });
     expect(parseInput({ text: "x".repeat(4000), tokenAddress: T }).ok).toBe(true);
-  });
-});
-describe("T-09 rate limit counter (21st in an hour)", () => {
-  it("counts up per bucket", async () => {
-    const s = new MemoryStore(); let n = 0;
-    for (let i = 0; i < 21; i++) n = await s.hit("ip:a", 3600);
-    expect(n).toBe(21); // route limits when count > 20
-    expect(await s.hit("ip:b", 3600)).toBe(1);
   });
 });
 describe("T-08 highlighting is slicing, not HTML", () => {

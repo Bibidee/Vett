@@ -1,7 +1,8 @@
-import { Connection, Keypair, PublicKey, Transaction, TransactionInstruction, sendAndConfirmTransaction } from "@solana/web3.js";
+import { Connection, Keypair, PublicKey, Transaction, TransactionInstruction } from "@solana/web3.js";
 import bs58 from "bs58";
+import { MEMO_PROGRAM } from "./signers.ts";
 
-export const MEMO_PROGRAM_ID = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
+export const MEMO_PROGRAM_ID = new PublicKey(MEMO_PROGRAM);
 
 export function loadKeypair(secret: string): Keypair {
   const t = secret.trim();
@@ -9,23 +10,38 @@ export function loadKeypair(secret: string): Keypair {
   return Keypair.fromSecretKey(t.startsWith("[") ? Uint8Array.from(JSON.parse(t)) : bs58.decode(t));
 }
 
-/** Sends the memo. Returns the signature once confirmed. Never logs the key. */
-export async function sendMemo(memo: string, o: { rpcUrl: string; secret: string }): Promise<string> {
-  const payer = loadKeypair(o.secret);
-  const conn = new Connection(o.rpcUrl, "confirmed");
-  const ix = new TransactionInstruction({ programId: MEMO_PROGRAM_ID, keys: [{ pubkey: payer.publicKey, isSigner: true, isWritable: false }], data: Buffer.from(memo, "utf8") });
-  return sendAndConfirmTransaction(conn, new Transaction().add(ix), [payer], { commitment: "confirmed" });
+export interface Prepared { signature: string; raw: Buffer; lastValidBlockHeight: number }
+export type ChainStatus = "finalized" | "confirmed" | "processed" | "failed" | "unknown";
+
+/** Memo sender split into steps so the signature can be stored BEFORE broadcasting (A-17). Never logs the key. */
+export interface MemoSender {
+  signer: string;
+  prepare(memo: string): Promise<Prepared>;
+  send(p: Prepared): Promise<void>;
+  status(signature: string): Promise<ChainStatus>;
+  blockHeight(): Promise<number>;
 }
 
-/** Reads the memo text back from chain for a signature (used by Verify). */
-export async function readMemo(signature: string, rpcUrl: string): Promise<{ memo: string | null; signer: string | null }> {
-  const conn = new Connection(rpcUrl, "confirmed");
-  const tx = await conn.getParsedTransaction(signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
-  if (!tx) return { memo: null, signer: null };
-  for (const ix of tx.transaction.message.instructions) {
-    if ("programId" in ix && ix.programId.equals(MEMO_PROGRAM_ID) && "parsed" in ix && typeof ix.parsed === "string") {
-      return { memo: ix.parsed, signer: tx.transaction.message.accountKeys[0]?.pubkey.toBase58() ?? null };
-    }
-  }
-  return { memo: null, signer: null };
+export function memoSender(o: { rpcUrl: string; secret: string }): MemoSender {
+  const payer = loadKeypair(o.secret);
+  const conn = new Connection(o.rpcUrl, "confirmed");
+  return {
+    signer: payer.publicKey.toBase58(),
+    async prepare(memo) {
+      const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash("confirmed");
+      const tx = new Transaction({ feePayer: payer.publicKey, blockhash, lastValidBlockHeight })
+        .add(new TransactionInstruction({ programId: MEMO_PROGRAM_ID, keys: [{ pubkey: payer.publicKey, isSigner: true, isWritable: false }], data: Buffer.from(memo, "utf8") }));
+      tx.sign(payer);
+      return { signature: bs58.encode(tx.signature!), raw: tx.serialize(), lastValidBlockHeight };
+    },
+    async send(p) { await conn.sendRawTransaction(p.raw, { skipPreflight: false, maxRetries: 3 }); },
+    async status(sig) {
+      const r = await conn.getSignatureStatuses([sig], { searchTransactionHistory: true });
+      const s = r.value[0];
+      if (!s) return "unknown";
+      if (s.err) return "failed";
+      return (s.confirmationStatus ?? "processed") as ChainStatus;
+    },
+    blockHeight: () => conn.getBlockHeight("confirmed"),
+  };
 }

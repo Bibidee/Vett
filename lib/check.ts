@@ -1,6 +1,8 @@
 import { ulid } from "ulid";
 import { apply } from "./rules";
-import { buildCard, hashCard, memoFor, type Card, type CardContext } from "./card";
+import { buildCard, hashCard, memoFor, type CardContext } from "./card";
+import type { MemoSender } from "./receipt";
+import { RULESET_VERSION, RULE_VERSIONS } from "./rules/registry";
 import { UnsupportedToken } from "./evidence";
 import type { Claim, EvidenceSet, RuleResult } from "./types";
 import type { EvidenceRow, Store } from "./store";
@@ -9,12 +11,21 @@ export interface CheckDeps {
   store: Store;
   extract: (text: string, token: string) => Promise<{ claims: Claim[]; extractor: string }>;
   collect: (token: string) => Promise<{ evidence: EvidenceSet; pool: string | null; dex: string | null }>;
-  sendMemo: (memo: string) => Promise<string>;
+  /** Null when no receipt key is configured: checks still complete, without a receipt. */
+  sender: MemoSender | null;
   rulesVersion: string;
   network: string;
   now?: () => Date;
   log?: (o: Record<string, unknown>) => void;
+  /** Injectable for tests. */
+  sleep?: (ms: number) => Promise<void>;
+  confirmTimeoutMs?: number;
 }
+
+/** Receipt attempt policy: bounded broadcasts, exponential backoff, a lease long enough to send and confirm. */
+export const RECEIPT_MAX_ATTEMPTS = 6;
+export const RECEIPT_LEASE_SEC = 90;
+const backoffSec = (attempts: number) => Math.min(3600, 30 * 2 ** attempts);
 
 const defaultLog = (o: Record<string, unknown>) => console.log(JSON.stringify(o));
 
@@ -68,40 +79,63 @@ export async function runCheck(id: string, d: CheckDeps): Promise<void> {
     await d.store.saveEvidence(id, evidenceRows(col.evidence));
 
     const results: RuleResult[] = claims.map((c) => apply(c, col.evidence));
-    const card = buildCard({ context: contextFrom(col.evidence), checkId: id, token: check.tokenAddress, pool: col.pool, dex: col.dex, rulesVersion: d.rulesVersion, extractor, text: check.inputText, checkedAt: col.evidence.now, claims, results });
+    const rows = evidenceRows(col.evidence);
+    const seal = d.sender ? { network: d.network, signer: d.sender.signer, memoVersion: "v2" as const } : undefined;
+    const manifest = { ruleset: RULESET_VERSION, rules: { ...RULE_VERSIONS }, evidence: rows.map((r) => ({ key: r.key, path: r.path, fetchedAt: r.fetchedAt, httpStatus: r.httpStatus, ok: r.ok, data: r.extract })), note: "Fields as read from each source at fetchedAt. Data by Coingecko API; Solana RPC for authorities." };
+    const card = buildCard({ seal, manifest, context: contextFrom(col.evidence), checkId: id, token: check.tokenAddress, pool: col.pool, dex: col.dex, rulesVersion: d.rulesVersion, extractor, text: check.inputText, checkedAt: col.evidence.now, claims, results });
     const hash = hashCard(card);
     await d.store.saveRuled(id, claims, results, card, hash);
     log({ stage: "ruled", checkId: id, claims: claims.length, extractor });
-    await ensureReceipt(id, d, card, hash);
+    await ensureReceipt(id, d);
   } catch (e) {
     log({ stage: "error", checkId: id, err: e instanceof Error ? e.message : "unknown" });
     await fail("INTERNAL_ERROR").catch(() => {});
   }
 }
 
-/** Up to 3 send attempts per call. Verdicts stay visible whatever happens (P0-06). */
-export async function ensureReceipt(id: string, d: CheckDeps, card?: Card, hash?: string): Promise<void> {
+/**
+ * Writes (or reconciles) the Solana receipt for a sealed card. Safe to call concurrently and repeatedly: an atomic
+ * lease admits one caller; a stored signature is checked on chain before anything is resent; broadcasts are capped.
+ * Verdicts never depend on this succeeding (P0-06).
+ */
+export async function ensureReceipt(id: string, d: CheckDeps): Promise<"confirmed" | "pending" | "failed" | "busy" | "none"> {
   const log = d.log ?? defaultLog;
-  const existing = await d.store.getReceipt(id);
-  if (existing?.status === "confirmed") return;
-  if (!card || !hash) {
-    const c = await d.store.getCheck(id);
-    if (!c?.card || !c.cardHash) return;
-    card = c.card; hash = c.cardHash;
-  }
-  const memo = memoFor(id, hash);
-  let attempts = existing?.attempts ?? 0;
-  for (let i = 0; i < 3; i++) {
-    attempts++;
-    try {
-      const signature = await d.sendMemo(memo);
-      await d.store.upsertReceipt({ checkId: id, network: d.network, memo, signature, status: "confirmed", attempts, confirmedAt: (d.now?.() ?? new Date()).toISOString() });
-      await d.store.patchCheck(id, { status: "complete" });
-      log({ stage: "receipt", checkId: id, status: "confirmed" });
-      return;
-    } catch (e) {
-      log({ stage: "receipt", checkId: id, status: "send_failed", attempt: attempts, err: e instanceof Error ? e.name : "unknown" });
-      await d.store.upsertReceipt({ checkId: id, network: d.network, memo, signature: null, status: i === 2 ? "failed" : "pending", attempts, confirmedAt: null });
+  const sleep = d.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
+  if (!d.sender) return "none";
+  const c = await d.store.getCheck(id);
+  if (!c?.card || !c.cardHash) return "none";
+  const version = c.card.v === 2 ? "v2" : "v1";
+  const memo = memoFor(id, c.cardHash, version);
+  const lease = await d.store.claimReceipt(id, { network: d.network, memo, signer: d.sender.signer, memoVersion: version }, RECEIPT_LEASE_SEC, RECEIPT_MAX_ATTEMPTS);
+  if (!lease) { const r = await d.store.getReceipt(id); return r?.status === "confirmed" || r?.status === "finalized" ? "confirmed" : "busy"; }
+  const s = d.sender;
+  try {
+    if (lease.signature) {
+      const st = await s.status(lease.signature);
+      if (st === "confirmed" || st === "finalized") { await d.store.markConfirmed(id, st === "finalized"); log({ stage: "receipt", checkId: id, status: st, reconciled: true }); return "confirmed"; }
+      const age = lease.submittedAt ? Date.now() - Date.parse(lease.submittedAt) : Infinity;
+      if (st !== "failed" && age < 120_000) { await d.store.releaseReceipt(id, 20); return "pending"; } // may still land: wait, never double-send
     }
+    const prepared = await s.prepare(memo);
+    await d.store.markSubmitted(id, prepared.signature); // persisted BEFORE broadcast
+    try { await s.send(prepared); } catch (e) {
+      const terminal = lease.attempts + 1 >= RECEIPT_MAX_ATTEMPTS;
+      await d.store.markFailed(id, `send: ${e instanceof Error ? e.message : "error"}`, backoffSec(lease.attempts + 1), terminal, true);
+      log({ stage: "receipt", checkId: id, status: "send_failed", attempt: lease.attempts + 1 });
+      return terminal ? "failed" : "pending";
+    }
+    const deadline = Date.now() + (d.confirmTimeoutMs ?? 30_000);
+    while (Date.now() < deadline) {
+      const st = await s.status(prepared.signature);
+      if (st === "confirmed" || st === "finalized") { await d.store.markConfirmed(id, st === "finalized"); log({ stage: "receipt", checkId: id, status: st }); return "confirmed"; }
+      if (st === "failed") { await d.store.markFailed(id, "transaction failed on chain", backoffSec(lease.attempts + 1), lease.attempts + 1 >= RECEIPT_MAX_ATTEMPTS, true); return "pending"; }
+      await sleep(1500);
+    }
+    await d.store.releaseReceipt(id, 30); // submitted, not yet confirmed: reconcile on the next call
+    return "pending";
+  } catch (e) {
+    await d.store.markFailed(id, e instanceof Error ? e.message : "error", backoffSec(lease.attempts + 1), false).catch(() => {});
+    log({ stage: "receipt", checkId: id, status: "error", err: e instanceof Error ? e.name : "unknown" });
+    return "pending";
   }
 }

@@ -1,28 +1,23 @@
-import { after, NextResponse } from "next/server";
-import { ensureReceipt } from "@/lib/check";
+import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
-import { deps, store } from "@/lib/services";
+import { store } from "@/lib/services";
 import { publicCheck } from "@/lib/view";
 
-export const maxDuration = 60;
+const ID_RE = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 
+/**
+ * API-02. Read-only: viewing or polling a card never sends a transaction (A-17). Receipt retries go through
+ * POST /api/checks/{id}/receipt, which is rate-limited and budgeted.
+ */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id)) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  if (!ID_RE.test(id)) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   const c = await store().getCheck(id);
   if (!c) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
-
   if (new URL(req.url).searchParams.get("canonical") === "1") {
     if (!c.card || !c.cardHash) return NextResponse.json({ error: "NOT_READY" }, { status: 409 });
-    return NextResponse.json({ card: c.card, cardHash: c.cardHash });
+    return NextResponse.json({ card: c.card, cardHash: c.cardHash }, { headers: { "cache-control": "public, max-age=31536000, immutable" } });
   }
-  let r = await store().getReceipt(id);
-  // Viewing retries a receipt that is not confirmed yet (P0-06).
-  // Only when failed, or stuck for >90 s, so polling during the first send never double-sends.
-  const stuck = Date.now() - Date.parse(c.createdAt) > 90_000;
-  if (c.card && r?.status !== "confirmed" && (r?.attempts ?? 0) < 12 && (r?.status === "failed" || stuck)) {
-    after(() => ensureReceipt(id, deps()));
-  }
-  r = r ?? null;
-  return NextResponse.json(publicCheck(c, r, env.network), { headers: { "cache-control": "no-store" } });
+  const r = await store().getReceipt(id);
+  return NextResponse.json(publicCheck(c, r, env.network), { headers: { "cache-control": "no-store", ...(c.promotion.visibility === "unlisted" ? { "x-robots-tag": "noindex" } : {}) } });
 }

@@ -307,3 +307,7 @@ table.rules thead th { font: 500 11px/1 var(--mono); letter-spacing: .1em; text-
 .stats + .panel { margin-top: 16px; }
 .prop { display: block; margin-top: 6px; font: 12.5px/1.4 var(--mono); color: var(--mid); }
 .limits { margin: 14px 0 0; padding-left: 18px; color: var(--mid); font-size: 13.5px; display: grid; gap: 4px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tab { padding: 9px 14px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 14px; text-decoration: none; color: var(--mid); }
+.tab .mono { font-size: 12px; margin-left: 4px; color: var(--faint); }
+.tab:hover { color: var(--text); } .tab.on { background: var(--signal); color: var(--signal-ink); border-color: var(--signal); } .tab.on .mono { color: var(--signal-ink); }

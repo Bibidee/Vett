@@ -23,5 +23,7 @@ export const env = {
     const host = process.env.VERCEL_ENV === "production" ? process.env.VERCEL_PROJECT_PRODUCTION_URL : process.env.VERCEL_URL;
     return host ? `https://${host}` : "";
   },
+  /** Admin header secret for labelling founder tests and importing collected promotions. */
+  get adminSecret() { return process.env.ADMIN_SECRET ?? ""; },
   get ipSalt() { return process.env.IP_HASH_SALT ?? ""; },
 };
