@@ -25,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Brand />
         <nav className="nav" aria-label="Main">
           <Link className="hide-sm" href="/#how">How it works</Link>
-          <Link className="hide-sm" href="/#latest">Live checks</Link>
+          <Link className="hide-sm" href="/ledger">Shill Ledger</Link>
           <Link className="hide-sm" href="/method">Method</Link>
           <a className="btn sm" href={TELEGRAM_URL} aria-label="Open the Telegram bot"><TgIcon /> <span className="hide-sm">Bot</span></a>
           <Link className="btn sm primary" href="/#check">Check a promo</Link>

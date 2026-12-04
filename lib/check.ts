@@ -1,6 +1,6 @@
 import { ulid } from "ulid";
 import { apply } from "./rules";
-import { buildCard, hashCard, memoFor, type Card } from "./card";
+import { buildCard, hashCard, memoFor, type Card, type CardContext } from "./card";
 import { UnsupportedToken } from "./evidence";
 import type { Claim, EvidenceSet, RuleResult } from "./types";
 import type { EvidenceRow, Store } from "./store";
@@ -32,6 +32,21 @@ export function evidenceRows(e: EvidenceSet): EvidenceRow[] {
   return rows;
 }
 
+/** Market snapshot for the card header and charts. Uses only fields already fetched; missing parts stay null. */
+export function contextFrom(e: EvidenceSet): CardContext {
+  const info = e.info.state === "ok" ? e.info.data : null;
+  const pool = e.pool.state === "ok" ? e.pool.data : null;
+  const chart = e.chart?.state === "ok" ? e.chart.data : null;
+  const paths = [e.info, e.pool, e.chart].flatMap((s) => (s && s.state === "ok" ? [s.path] : []));
+  return {
+    name: info?.name ?? null, symbol: info?.symbol ?? null, imageUrl: info?.imageUrl ?? null,
+    priceUsd: pool?.priceUsd ?? null, priceChange24hPct: pool?.priceChange24hPct ?? null, marketCapUsd: pool?.marketCapUsd ?? null, fdvUsd: pool?.fdvUsd ?? null,
+    liquidityUsd: pool?.reserveUsd ?? null, volume24hUsd: pool?.volume24hUsd ?? null,
+    holders: info?.holdersCount ?? null, distribution: info?.distribution ?? null,
+    chart: chart?.candles ?? [], chartTimeframe: chart?.timeframe ?? null, sourcePaths: paths,
+  };
+}
+
 export async function runCheck(id: string, d: CheckDeps): Promise<void> {
   const log = d.log ?? defaultLog;
   const fail = async (code: string) => { await d.store.patchCheck(id, { status: "failed", errorCode: code }); log({ stage: "failed", checkId: id, code }); };
@@ -51,7 +66,7 @@ export async function runCheck(id: string, d: CheckDeps): Promise<void> {
     await d.store.saveEvidence(id, evidenceRows(col.evidence));
 
     const results: RuleResult[] = claims.map((c) => apply(c, col.evidence));
-    const card = buildCard({ checkId: id, token: check.tokenAddress, pool: col.pool, dex: col.dex, rulesVersion: d.rulesVersion, extractor, text: check.inputText, checkedAt: col.evidence.now, claims, results });
+    const card = buildCard({ context: contextFrom(col.evidence), checkId: id, token: check.tokenAddress, pool: col.pool, dex: col.dex, rulesVersion: d.rulesVersion, extractor, text: check.inputText, checkedAt: col.evidence.now, claims, results });
     const hash = hashCard(card);
     await d.store.saveRuled(id, claims, results, card, hash);
     log({ stage: "ruled", checkId: id, claims: claims.length, extractor });

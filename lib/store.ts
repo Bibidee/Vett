@@ -20,6 +20,8 @@ export interface Store {
   getReceipt(checkId: string): Promise<ReceiptRow | null>;
   /** Public totals for the home page (real, from stored cards and receipts). */
   stats(): Promise<Stats>;
+  /** Hashed cards for the Shill Ledger, newest first. */
+  cards(limit: number): Promise<Card[]>;
   /** Most recent checks that have verdicts (for the public feed). */
   listRecent(limit: number): Promise<RecentCheck[]>;
   /** Atomically increments and returns the new count for a bucket, creating it with a TTL. */
@@ -51,6 +53,7 @@ export class MemoryStore implements Store {
     return [...this.checks.values()].filter((c) => c.card).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit)
       .map((c) => { const r = this.receipts.get(c.id); return { id: c.id, inputText: c.inputText, tokenAddress: c.tokenAddress, createdAt: c.createdAt, counts: countVerdicts(c.card), receipt: r ? { status: r.status, signature: r.signature, network: r.network } : null }; });
   }
+  async cards(limit: number) { return [...this.checks.values()].filter((c) => c.card).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit).map((c) => c.card!); }
   async stats() {
     const s: Stats = { checks: 0, claims: 0, supported: 0, contradicted: 0, cant_verify: 0, receipts: 0, lastReceipt: null };
     for (const c of this.checks.values()) { if (!c.card) continue; s.checks++; const n = countVerdicts(c.card); s.supported += n.supported; s.contradicted += n.contradicted; s.cant_verify += n.cant_verify; }

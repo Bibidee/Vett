@@ -6,6 +6,9 @@ import { ICON, LABEL, REASONS, WORD, fmtVal, short, shows, solscan, TELEGRAM_URL
 import type { PublicCheck } from "@/lib/view";
 import { TgIcon } from "./Icons";
 import { VerifyButton } from "./VerifyButton";
+import { NumberLine } from "./Charts";
+import { TokenSnapshot } from "./TokenSnapshot";
+import { lineFor } from "@/lib/zones";
 
 const STEPS = ["Reading the claims", "Fetching live evidence from Coingecko and Solana", "Applying rules v1", "Sealing the card on Solana"];
 const ERR: Record<string, string> = { EXTRACTION_FAILED: "We couldn’t read claims from that text.", UNSUPPORTED_TOKEN: "This token is the quote side of its main pool, so it can’t be checked.", INTERNAL_ERROR: "Something went wrong on our side." };
@@ -24,7 +27,8 @@ function sources(c: PublicCheck, cl: PublicCheck["claims"][number]) {
 
 export function CardView({ initial, url }: { initial: PublicCheck; url: string }) {
   const [c, setC] = useState(initial);
-  const [open, setOpen] = useState<number | null>(null);
+  const firstBad = initial.claims.findIndex((x) => x.verdict === "contradicted");
+  const [open, setOpen] = useState<number | null>(firstBad >= 0 ? firstBad : null);
   const [copied, setCopied] = useState(false);
   const settled = c.status === "ruled" || c.status === "complete";
   const stepIdx = c.status === "pending" || c.status === "extracting" ? 0 : c.status === "fetching" ? 1 : 2;
@@ -54,6 +58,8 @@ export function CardView({ initial, url }: { initial: PublicCheck; url: string }
           <span>id {c.id}</span>
         </div>
       </header>
+
+      {settled && c.context && <TokenSnapshot ctx={c.context} token={c.tokenAddress} checkedAt={c.createdAt} />}
 
       <article className="panel" style={{ overflow: "hidden" }}>
         <div className="panel-head"><span className="eyebrow">The promo says</span><span className="small mono">{c.text.length} chars</span></div>
@@ -93,6 +99,7 @@ export function CardView({ initial, url }: { initial: PublicCheck; url: string }
               {open === i && (
                 <div className="evidence" id={`ev${i}`}>
                   <p>{cl.explanation}</p>
+                  {(() => { const l = lineFor(cl.type, cl.value, cl.actual as Record<string, unknown> | null); return l ? <NumberLine line={l} verdict={cl.verdict} /> : null; })()}
                   <dl className="kv">
                     <dt>Rule</dt><dd>{cl.rule} · v{c.rulesVersion} · {REASONS[cl.reason] ?? cl.reason}</dd>
                     {cl.actual && Object.entries(cl.actual).map(([k, v]) => <Fragment key={k}><dt>{LABEL[k] ?? k}</dt><dd>{fmtVal(k, v)}</dd></Fragment>)}

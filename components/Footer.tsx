@@ -18,7 +18,7 @@ export function Footer() {
           <p style={{ margin: "14px 0 0" }}><a className="attr" href="https://www.coingecko.com/en/api">{ATTRIBUTION}</a></p>
         </div>
         <div><h4>Product</h4><ul>
-          <li><Link href="/#check">Run a check</Link></li><li><a href={TELEGRAM_URL}>Telegram bot</a></li><li><Link href="/#latest">Latest checks</Link></li><li><Link href="/method">Method & rules</Link></li>
+          <li><Link href="/#check">Run a check</Link></li><li><a href={TELEGRAM_URL}>Telegram bot</a></li><li><Link href="/#latest">Latest checks</Link></li><li><Link href="/ledger">Shill Ledger</Link></li><li><Link href="/method">Method & rules</Link></li>
         </ul></div>
         <div><h4>Verify</h4><ul>
           {pub && <li><a href={solscan("account", pub, env.network)}>Receipt wallet on Solscan</a></li>}

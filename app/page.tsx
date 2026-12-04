@@ -128,7 +128,7 @@ export default async function Home() {
       </section>
 
       <section className="section" id="latest">
-        <Reveal className="section-head"><span className="eyebrow">04 · Live checks</span><h2>What people <em>checked.</em></h2><p>Real checks, newest first. Each is a permanent card with its evidence and its Solana receipt.</p></Reveal>
+        <Reveal className="section-head"><span className="eyebrow">04 · Live checks</span><h2>What people <em>checked.</em></h2><p>Real checks, newest first. Each is a permanent card with its evidence and its Solana receipt. All of them add up in the <Link href="/ledger">Shill Ledger</Link>.</p></Reveal>
         <Reveal className="panel">
           {feed.length === 0 ? <p className="panel-body small">No checks yet. Be the first.</p> : (
             <ul className="feed">

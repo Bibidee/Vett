@@ -11,6 +11,7 @@ export function publicCheck(c: CheckRow & { evidence: { key: string; path: strin
   return {
     id: c.id, status: c.status, tokenAddress: c.tokenAddress, text: c.inputText, errorCode: c.errorCode, createdAt: c.createdAt,
     pool: { address: c.poolAddress, dex: c.poolDex }, claims, partial, rulesVersion: c.rulesVersion, cardHash: c.cardHash,
+    context: c.card?.context ?? null,
     receipt: r ? { status: r.status, signature: r.signature, network: r.network } : { status: c.card ? "pending" : "none", signature: null, network },
   };
 }

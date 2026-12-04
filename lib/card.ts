@@ -6,13 +6,22 @@ export interface CardClaim {
   type: Claim["type"]; span: string; operator: Claim["operator"]; value: number | null; unit: Claim["unit"]; authority: Claim["authority"];
   verdict: RuleResult["verdict"]; actual: RuleResult["actual"]; rule: string; reason: string; explanation: string; evidence: EvidenceRef[];
 }
+/** Point-in-time market snapshot shown with the card (context, not evidence; inside the hash so the card is complete). */
+export interface CardContext {
+  name: string | null; symbol: string | null; imageUrl: string | null;
+  priceUsd: number | null; priceChange24hPct: number | null; marketCapUsd: number | null; fdvUsd: number | null; liquidityUsd: number | null; volume24hUsd: number | null;
+  holders: number | null; distribution: { top10: number | null; d11_20: number | null; d21_40: number | null; rest: number | null } | null;
+  chart: [number, number][]; chartTimeframe: string | null; sourcePaths: string[];
+}
 export interface Card {
   v: 1; checkId: string; token: string; pool: string | null; dex: string | null; rulesVersion: string; extractor: string;
   text: string; checkedAt: string; claims: CardClaim[];
+  context?: CardContext;
 }
 
-export function buildCard(i: { checkId: string; token: string; pool: string | null; dex: string | null; rulesVersion: string; extractor: string; text: string; checkedAt: string; claims: Claim[]; results: RuleResult[] }): Card {
+export function buildCard(i: { context?: CardContext; checkId: string; token: string; pool: string | null; dex: string | null; rulesVersion: string; extractor: string; text: string; checkedAt: string; claims: Claim[]; results: RuleResult[] }): Card {
   return {
+    ...(i.context ? { context: i.context } : {}),
     v: 1, checkId: i.checkId, token: i.token, pool: i.pool, dex: i.dex, rulesVersion: i.rulesVersion, extractor: i.extractor, text: i.text, checkedAt: i.checkedAt,
     claims: i.claims.map((c, n) => {
       const r = i.results[n];

@@ -48,6 +48,10 @@ export function pgStore(url: string): Store {
       return rows.map((r) => ({ id: r.id, inputText: r.inputText, tokenAddress: r.tokenAddress, createdAt: r.createdAt.toISOString(), counts: countVerdicts(r.card as Card | null),
         receipt: r.rStatus ? { status: r.rStatus, signature: r.rSig, network: r.rNet ?? "" } : null }));
     },
+    async cards(limit) {
+      const rows = await db.select({ card: t.checks.card }).from(t.checks).where(isNotNull(t.checks.card)).orderBy(desc(t.checks.createdAt)).limit(limit);
+      return rows.map((r) => r.card as Card);
+    },
     async stats() {
       const [v] = await db.execute<{ checks: string; supported: string; contradicted: string; cant_verify: string }>(sql`
         SELECT count(DISTINCT c.id) AS checks,

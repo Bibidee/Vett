@@ -6,7 +6,7 @@ import type { Claim, EvidenceSet, InfoData, LiqEvent, PoolData } from "@/lib/typ
 const apply = (c: Claim, e: EvidenceSet) => applyRule(c, e, new Set());
 const NOW = "2026-12-03T12:00:00Z";
 const ok = <T,>(data: T, path = "/x") => ({ state: "ok" as const, data, path, httpStatus: 200, fetchedAt: NOW });
-const info = (p: Partial<InfoData> = {}): InfoData => ({ developerAddress: "Dev1", developerHoldingPct: 0, holdersCount: 1000, top10Pct: 20, holdersUpdatedAt: "2026-12-03T06:00:00Z", ...p });
+const info = (p: Partial<InfoData> = {}): InfoData => ({ name: null, symbol: null, imageUrl: null, distribution: null, developerAddress: "Dev1", developerHoldingPct: 0, holdersCount: 1000, top10Pct: 20, holdersUpdatedAt: "2026-12-03T06:00:00Z", ...p });
 const pool = (p: Partial<PoolData> = {}): PoolData => ({ lockedLiquidityPct: 100, reserveUsd: 100000, dex: "pumpswap", ...p });
 function ev(o: { info?: Partial<InfoData>; pool?: Partial<PoolData>; events?: LiqEvent[] | null; mint?: string | null; freeze?: string | null } = {}): EvidenceSet {
   return {

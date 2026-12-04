@@ -1,5 +1,5 @@
 import type { EvidenceSet } from "../types";
-import { E, LIQ_EVENT_DEXES, cgGet, parseInfo, parseLiq, parsePool, parsePools, slot, type CgOpts } from "./coingecko";
+import { E, LIQ_EVENT_DEXES, cgGet, parseInfo, parseLiq, parseOhlcv, parsePool, parsePools, slot, type CgOpts } from "./coingecko";
 import { fetchAuthority } from "./rpc";
 
 export class UnsupportedToken extends Error { constructor() { super("UNSUPPORTED_TOKEN"); } }
@@ -36,12 +36,14 @@ export async function collectEvidence(token: string, d: EvidenceDeps): Promise<{
     return { evidence: { ...base, noPool: true, pool: un, liq: un }, pool: null, dex: null };
   }
   if (main.quoteToken === token) throw new UnsupportedToken(); // token is the quote side of its main pool
-  const [poolR, liqR] = await Promise.all([
+  // Pool, liquidity events (supported DEXes only) and 7-day price context in parallel: at most 5 Coingecko calls per check.
+  const [poolR, liqR, chartR] = await Promise.all([
     cgGet(E.pool(main.address), cg),
     main.dex && LIQ_EVENT_DEXES.has(main.dex) ? cgGet(E.liq(main.address), cg) : Promise.resolve(null),
+    cgGet(E.ohlcv(main.address), cg),
   ]);
   return {
-    evidence: { ...base, noPool: false, pool: slot(poolR, parsePool), liq: liqR ? slot(liqR, parseLiq) : { state: "skipped" } },
+    evidence: { ...base, noPool: false, pool: slot(poolR, parsePool), liq: liqR ? slot(liqR, parseLiq) : { state: "skipped" }, chart: slot(chartR, parseOhlcv) },
     pool: main.address,
     dex: main.dex,
   };

@@ -1,4 +1,4 @@
-import type { AuthorityData, InfoData, LiqData, LiqEvent, PoolData, Slot } from "../types";
+import type { AuthorityData, ChartData, InfoData, LiqData, LiqEvent, PoolData, Slot } from "../types";
 
 const BASE = "https://pro-api.coingecko.com/api/v3";
 export const NET = "solana";
@@ -57,7 +57,10 @@ export function parseInfo(body: unknown): InfoData | null {
   const a = obj(obj(obj(body).data).attributes);
   if (!Object.keys(a).length) return null;
   const holders = obj(a.holders);
+  const d = obj(holders.distribution_percentage);
+  const distribution = Object.keys(d).length ? { top10: num(d.top_10), d11_20: num(d["11_20"]), d21_40: num(d["21_40"]), rest: num(d.rest) } : null;
   return {
+    name: str(a.name), symbol: str(a.symbol), imageUrl: typeof a.image_url === "string" && /^https:\/\//.test(a.image_url) ? a.image_url : null, distribution,
     developerAddress: str(a.developer_address),
     developerHoldingPct: num(a.developer_holding_percentage),
     holdersCount: num(holders.count),
@@ -88,7 +91,11 @@ export function parsePool(body: unknown): PoolData | null {
   const o = obj(obj(body).data);
   const a = obj(o.attributes);
   if (!Object.keys(a).length) return null;
-  return { lockedLiquidityPct: num(a.locked_liquidity_percentage), reserveUsd: num(a.reserve_in_usd), dex: str(obj(obj(obj(o.relationships).dex).data).id) };
+  return {
+    lockedLiquidityPct: num(a.locked_liquidity_percentage), reserveUsd: num(a.reserve_in_usd), dex: str(obj(obj(obj(o.relationships).dex).data).id),
+    priceUsd: num(a.base_token_price_usd), fdvUsd: num(a.fdv_usd), marketCapUsd: num(a.market_cap_usd),
+    volume24hUsd: num(obj(a.volume_usd).h24), priceChange24hPct: num(obj(a.price_change_percentage).h24),
+  };
 }
 
 export function parseLiq(body: unknown): LiqData | null {
@@ -104,11 +111,20 @@ export function parseLiq(body: unknown): LiqData | null {
   return { events };
 }
 
+export function parseOhlcv(body: unknown): ChartData | null {
+  const l = obj(obj(obj(body).data).attributes).ohlcv_list;
+  if (!Array.isArray(l)) return null;
+  const candles = l.map((c) => (Array.isArray(c) ? [num(c[0]), num(c[4])] : [null, null]))
+    .filter((c): c is [number, number] => c[0] !== null && c[1] !== null).sort((x, y) => x[0] - y[0]);
+  return { candles, timeframe: "4h" };
+}
+
 export const E = {
   info: (t: string) => `/onchain/networks/${NET}/tokens/${t}/info`,
   pools: (t: string) => `/onchain/networks/${NET}/tokens/${t}/pools`,
   pool: (p: string) => `/onchain/networks/${NET}/pools/${p}`,
   liq: (p: string) => `/onchain/networks/${NET}/pools/${p}/liquidity_events?kind=remove&per_page=50`,
+  ohlcv: (p: string) => `/onchain/networks/${NET}/pools/${p}/ohlcv/hour?aggregate=4&limit=42&currency=usd`,
   topHolders: (t: string) => `/onchain/networks/${NET}/tokens/${t}/top_holders?holders=10`,
 };
 

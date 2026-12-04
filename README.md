@@ -35,6 +35,8 @@ Coingecko onchain data is the evidence for four of the five rules. Without it Ve
 - **Top pools by token** picks the main pool (highest reserve) and refuses tokens that are the quote side of their pool.
 - **Pool by address** gives locked-liquidity % and reserve (R-LIQ).
 - **Liquidity events** (Analyst tier, PumpSwap and Meteora DAMM v2) give remove events, so "LP burned" can only be Supported when no removals came back.
+- **Pool OHLCV** (4h candles, 7 days) plus token name, logo, price, market cap, FDV, liquidity, 24h volume and holder distribution make the card's market snapshot and charts. This is context only; no rule reads it.
+- **Shill Ledger** (`/ledger`, `/api/ledger`) aggregates every stored card: verdict share per claim type, claimed vs onchain holder counts, and why claims could not be verified.
 - Every value on a card shows its API path and read time. Calls are server-side only, with the key in a header. "Data by Coingecko API" appears on every screen and bot message.
 - Coverage was measured before building (`VALIDATION.md`, X1/X2/X1b).
 
@@ -47,7 +49,8 @@ Coingecko onchain data is the evidence for four of the five rules. Without it Ve
 |---|---|
 | Token info (dev, holders, distribution) | `/onchain/networks/solana/tokens/{addr}/info` |
 | Main pool selection | `/onchain/networks/solana/tokens/{addr}/pools` |
-| Locked liquidity, reserve | `/onchain/networks/solana/pools/{pool}` |
+| Locked liquidity, reserve, price, market cap, volume | `/onchain/networks/solana/pools/{pool}` |
+| 7-day price chart (context) | `/onchain/networks/solana/pools/{pool}/ohlcv/hour?aggregate=4&limit=42` |
 | Liquidity removals (PumpSwap, Meteora DAMM v2) | `/onchain/networks/solana/pools/{pool}/liquidity_events` |
 Solana RPC: `getAccountInfo` (mint/freeze authority), Memo program for receipts.
 
