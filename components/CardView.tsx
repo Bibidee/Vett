@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
 import { segments } from "@/lib/highlight";
 import { ICON, LABEL, MODALITY, REASONS, WORD, fmtVal, short, shows, solscan, TELEGRAM_URL } from "@/lib/present";
@@ -30,10 +31,29 @@ export function CardView({ initial, url }: { initial: PublicCheck; url: string }
   const firstBad = initial.claims.findIndex((x) => x.verdict === "contradicted");
   const [open, setOpen] = useState<number | null>(firstBad >= 0 ? firstBad : null);
   const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState<null | "recheck" | "receipt">(null);
+  const [note, setNote] = useState<string | null>(null);
+  const router = useRouter();
+  const done = (st: string) => st === "confirmed" || st === "finalized";
+  async function doRecheck() {
+    setBusy("recheck"); setNote(null);
+    const r = await fetch(`/api/promotions/${c.promotionId}/recheck`, { method: "POST" });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 201) return router.push(`/c/${j.id}`);
+    setBusy(null); setNote(r.status === 429 ? "Too many checks from your network; try again later." : "Re-check could not start.");
+  }
+  async function retryReceipt() {
+    setBusy("receipt"); setNote(null);
+    const r = await fetch(`/api/checks/${c.id}/receipt`, { method: "POST" });
+    const fresh = await fetch(`/api/checks/${c.id}`, { cache: "no-store" });
+    if (fresh.ok) setC(await fresh.json());
+    setBusy(null); if (!r.ok) setNote(r.status === 429 ? "Too many receipt retries; try again later." : "Receipt retry could not run.");
+  }
   const settled = c.status === "ruled" || c.status === "complete";
   const stepIdx = c.status === "pending" || c.status === "extracting" ? 0 : c.status === "fetching" ? 1 : 2;
   useEffect(() => {
-    if (c.status === "failed" || c.status === "complete" || (c.status === "ruled" && c.receipt.status === "failed")) return;
+    // Poll only while the check runs or a receipt is in flight; polling never triggers a transaction.
+    if (c.status === "failed" || c.status === "complete" || (c.status === "ruled" && !["sending", "submitted", "pending"].includes(c.receipt.status))) return;
     const t = setInterval(async () => { const r = await fetch(`/api/checks/${c.id}`, { cache: "no-store" }); if (r.ok) setC(await r.json()); }, 1500);
     return () => clearInterval(t);
   }, [c.id, c.status, c.receipt.status]);
@@ -56,7 +76,16 @@ export function CardView({ initial, url }: { initial: PublicCheck; url: string }
           {c.pool.address && <span>pool <a href={`https://www.geckoterminal.com/solana/pools/${c.pool.address}`}>{short(c.pool.address)}</a>{c.pool.dex ? ` · ${c.pool.dex}` : ""}</span>}
           <span>checked {utc(c.createdAt)}</span>
           <span>id {c.id}</span>
+          {c.extractor && <span>extractor {c.extractor}</span>}
         </div>
+        <div className="actions" style={{ gap: 8 }}>
+          {c.provenance.sourceKind !== "user_web" && c.provenance.sourceKind !== "user_telegram" && <span className={`prov ${["founder_test", "demo", "synthetic"].includes(c.provenance.sourceKind) ? "test" : ""}`}>{{ collected_public: "Collected public promotion", founder_test: "Builder test", demo: "Demo", synthetic: "Synthetic example", legacy_unclassified: "Checked before provenance tracking" }[c.provenance.sourceKind as string] ?? c.provenance.sourceKind}</span>}
+          {c.provenance.visibility === "unlisted" && <span className="prov">Unlisted · link only</span>}
+          {c.kind === "recheck" && <span className="prov">Recheck</span>}
+          {c.provenance.sourceUrl && <a className="prov" href={c.provenance.sourceUrl} target="_blank" rel="noreferrer nofollow">Original source ↗{c.provenance.publishedAt ? ` · ${utc(c.provenance.publishedAt).slice(5, 16)}` : ""}</a>}
+          <Link className="prov" href={`/p/${c.promotionId}`}>Claim history →</Link>
+        </div>
+        {c.provenance.publishedAt && <p className="small" style={{ margin: 0 }}>Published {utc(c.provenance.publishedAt)}; checked {utc(c.checkedAt ?? c.createdAt)}. Verdicts describe the data at the check time, not at publication.</p>}
       </header>
 
       {settled && c.context && <TokenSnapshot ctx={c.context} token={c.tokenAddress} checkedAt={c.createdAt} />}
@@ -118,16 +147,21 @@ export function CardView({ initial, url }: { initial: PublicCheck; url: string }
 
       {settled && (
         <section className="panel seal" aria-label="Receipt">
-          <div className="seal-row"><span className="eyebrow">Solana receipt</span><span className="netbadge">{c.receipt.network}</span></div>
-          <div aria-live="polite" className={`seal-status ${c.receipt.status === "confirmed" ? "ok" : ""}`}><i />
-            {c.receipt.status === "confirmed" ? <span>Anchored with the SPL Memo program · <a href={solscan("tx", c.receipt.signature!, c.receipt.network)} target="_blank" rel="noreferrer">view transaction on Solscan ↗</a></span>
-              : c.receipt.status === "failed" ? "Receipt pending: it retries when this page is opened. The verdicts above are final and already hashed." : "Writing the receipt to Solana…"}
+          <div className="seal-row"><span className="eyebrow">Solana receipt</span><span className="netbadge">{c.receipt.network}{c.receipt.network === "devnet" ? " · test network" : ""}</span></div>
+          <div aria-live="polite" className={`seal-status ${done(c.receipt.status) ? "ok" : ""}`}><i />
+            {done(c.receipt.status) ? <span>{c.receipt.status === "finalized" ? "Finalized" : "Confirmed"} with the SPL Memo program · <a href={solscan("tx", c.receipt.signature!, c.receipt.network)} target="_blank" rel="noreferrer">view transaction on Solscan ↗</a></span>
+              : c.receipt.status === "submitted" || c.receipt.status === "sending" ? "Submitted to Solana; waiting for confirmation."
+              : c.receipt.status === "failed" ? `Receipt could not be written after ${c.receipt.attempts} attempts. The verdicts above are final and their hash is fixed.`
+              : c.receipt.status === "pending" ? "Receipt pending: a retry is scheduled. The verdicts above are final and their hash is fixed."
+              : "No receipt for this card (receipts were not configured when it was checked)."}
           </div>
           <div><span className="lbl">SHA-256 of this card (RFC 8785 canonical JSON)</span><div className="hash">{c.cardHash}</div></div>
-          {c.receipt.status === "confirmed" && <div><span className="lbl">Memo on chain</span><div className="hash" style={{ color: "var(--mid)" }}>vett:v1:{c.id}:{c.cardHash}</div></div>}
+          {done(c.receipt.status) && <div><span className="lbl">Memo on chain</span><div className="hash" style={{ color: "var(--mid)" }}>vett:{c.cardVersion === 2 ? "v2" : "v1"}:{c.id}:{c.cardHash}</div></div>}
+          {c.seal && <div><span className="lbl">Expected signer (bound into the card)</span><div className="hash" style={{ color: "var(--mid)" }}>{c.seal.signer} on {c.seal.network}</div></div>}
           <div className="actions">
-            {c.receipt.status === "confirmed" && <VerifyButton id={c.id} signature={c.receipt.signature!} network={c.receipt.network} expected={c.cardHash ?? ""} />}
-            <a className="btn sm" href={`/api/checks/${c.id}?canonical=1`} target="_blank" rel="noreferrer">Raw card JSON</a>
+            {done(c.receipt.status) && <VerifyButton id={c.id} signature={c.receipt.signature!} network={c.receipt.network} />}
+            {!done(c.receipt.status) && c.receipt.status !== "none" && <button className="btn sm" onClick={retryReceipt} disabled={busy !== null}>{busy === "receipt" ? "Checking…" : "Retry / refresh receipt"}</button>}
+            <a className="btn sm" href={`/api/checks/${c.id}?canonical=1`} target="_blank" rel="noreferrer">Canonical card JSON</a>
           </div>
         </section>
       )}
@@ -137,10 +171,11 @@ export function CardView({ initial, url }: { initial: PublicCheck; url: string }
           <button className="btn sm" onClick={() => { navigator.clipboard?.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "✓ Link copied" : "Copy link"}</button>
           <a className="btn sm" href={share("https://x.com/intent/post?text={t}&url={u}")} target="_blank" rel="noreferrer">Share on X</a>
           <a className="btn sm" href={share("https://t.me/share/url?url={u}&text={t}")} target="_blank" rel="noreferrer"><TgIcon /> Share</a>
-          <Link className="btn sm" href={recheck}>Re-check with fresh data</Link>
+          <button className="btn sm" onClick={doRecheck} disabled={busy !== null}>{busy === "recheck" ? "Starting…" : "Re-check with fresh data"}</button>
           <a className="btn sm" href={TELEGRAM_URL}>Get the bot</a>
         </div>
       )}
+      {note && <p className="err" role="alert">{note}</p>}
       <p className="small" style={{ marginTop: 20 }}>Data by Coingecko API · Point-in-time data, not investment advice. Verdicts describe data, never people.</p>
     </div>
   );

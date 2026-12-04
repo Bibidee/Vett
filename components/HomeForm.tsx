@@ -15,6 +15,7 @@ export function HomeForm() {
   const [err, setErr] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<string[] | null>(null);
+  const [listed, setListed] = useState(true);
   const addrBad = addr.trim() !== "" && !ADDR.test(addr.trim());
   const textBad = text.length > 4000;
 
@@ -22,7 +23,7 @@ export function HomeForm() {
     e?.preventDefault(); setBusy(true); setErr(null); setBanner(null);
     try {
       const token = confirmed ?? (addr.trim() || undefined);
-      const res = await fetch("/api/checks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, tokenAddress: token, confirmToken: Boolean(confirmed) }) });
+      const res = await fetch("/api/checks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, tokenAddress: token, confirmToken: Boolean(confirmed), visibility: listed ? "public" : "unlisted" }) });
       const j = await res.json();
       if (res.status === 201) return router.push(`/c/${j.id}`);
       if (j.error === "AMBIGUOUS_TOKEN") { setCandidates(j.candidates); return; }
@@ -45,6 +46,13 @@ export function HomeForm() {
         <label htmlFor="addr">Token address <span className="small" style={{ fontWeight: 400 }}>· optional if it’s in the text</span></label>
         <input id="addr" type="text" value={addr} onChange={(e) => setAddr(e.target.value)} className="mono" spellCheck={false} autoComplete="off" aria-invalid={addrBad} placeholder="e.g. DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" />
         {addrBad && <div className="err">That doesn’t look like a Solana address.</div>}
+      </div>
+      <div className="field disclose">
+        <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontWeight: 500 }}>
+          <input type="checkbox" checked={listed} onChange={(e) => setListed(e.target.checked)} style={{ marginTop: 4, width: 18, height: 18 }} />
+          <span>List this check publicly (Live checks and the Shill Ledger)</span>
+        </label>
+        <p className="small" style={{ margin: "6px 0 0 28px" }}>The text you paste is shown on a public card either way (unlisted cards are link-only). Only a hash goes on Solana. Don’t paste private messages or personal details.</p>
       </div>
       {err && <div className="err" role="alert">{err}</div>}
       {candidates && (

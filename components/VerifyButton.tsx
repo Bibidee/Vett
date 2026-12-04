@@ -1,41 +1,39 @@
 "use client";
-import canonicalize from "canonicalize";
 import { useState } from "react";
+import { verifyReceipt, type VerifyResult } from "@/lib/verify";
 
-const RPC: Record<string, string> = { "mainnet-beta": "https://api.mainnet-beta.solana.com", devnet: "https://api.devnet.solana.com" };
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-
-/** J-03: fetch the public card, hash it in this browser, read the memo from Solana over public RPC, compare character by character. */
-export function VerifyButton({ id, signature, network, expected }: { id: string; signature: string; network: string; expected: string }) {
-  const [s, setS] = useState<{ kind: "idle" | "busy" | "match" | "mismatch" | "error"; computed?: string; onchain?: string; shown?: number; msg?: string }>({ kind: "idle" });
-  async function verify() {
-    setS({ kind: "busy" });
+/**
+ * J-03 in the browser: fetch the public card, recompute its hash here, then read the transaction from public Solana RPC
+ * and check network, success, Memo program, memo, trusted signer and commitment (lib/verify.ts, same code as the CLI).
+ */
+export function VerifyButton({ id, signature, network }: { id: string; signature: string; network: string }) {
+  const [busy, setBusy] = useState(false);
+  const [r, setR] = useState<VerifyResult | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [shown, setShown] = useState(0);
+  async function run() {
+    setBusy(true); setErr(null); setR(null); setShown(0);
     try {
       const { card } = await (await fetch(`/api/checks/${id}?canonical=1`, { cache: "no-store" })).json();
-      const canon = canonicalize(card); if (!canon) throw new Error("Could not canonicalise the card");
-      const computed = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canon)));
-      const j = await (await fetch(RPC[network] ?? RPC["mainnet-beta"], { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getTransaction", params: [signature, { encoding: "jsonParsed", commitment: "confirmed", maxSupportedTransactionVersion: 0 }] }) })).json();
-      const memo: string | undefined = j?.result?.transaction?.message?.instructions?.find((i: { program?: string }) => i.program === "spl-memo")?.parsed;
-      if (!memo) throw new Error("No memo found in that transaction");
-      const onchain = memo.split(":").pop() ?? "";
-      const kind = memo === `vett:v1:${id}:${computed}` ? "match" : "mismatch";
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setS({ kind, computed, onchain, shown: 64 });
-      for (let k = 0; k <= 64; k += 2) { setS({ kind: "busy", computed, onchain, shown: k }); await new Promise((r) => setTimeout(r, 14)); }
-      setS({ kind, computed, onchain, shown: 64 });
-    } catch (e) { setS({ kind: "error", msg: e instanceof Error ? e.message : "Verification failed" }); }
+      const res = await verifyReceipt({ checkId: id, card, signature, network, sealedAt: card?.checkedAt ?? null });
+      setR(res);
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      for (let k = 1; k <= res.steps.length; k++) { setShown(k); if (!reduce) await new Promise((x) => setTimeout(x, 110)); }
+    } catch (e) { setErr(e instanceof Error ? e.message : "Verification failed"); } finally { setBusy(false); }
   }
-  const row = (label: string, str?: string) => str ? (
-    <div><span className="lbl">{label}</span><div className="hash">{str.split("").map((ch, i) => <span key={i} className={`c ${i < (s.shown ?? 0) ? (ch === (label.startsWith("Computed") ? s.onchain : s.computed)?.[i] ? "ok" : "bad") : ""}`}>{ch}</span>)}</div></div>
-  ) : null;
+  const label = { finalized: "✓ Verified · finalized", confirmed: "✓ Verified · confirmed (not yet finalized)", mismatch: "× Mismatch", unavailable: "? Unavailable" } as const;
   return (
     <>
-      <button className="btn sm primary" onClick={verify} disabled={s.kind === "busy"}>{s.kind === "busy" ? "Verifying…" : "Verify receipt in my browser"}</button>
-      <div aria-live="polite" role="status" className="verify-result" style={{ flexBasis: "100%", display: "grid", gap: 10 }}>
-        {row("Computed in your browser", s.computed)}{row("Read from Solana", s.onchain)}
-        {s.kind === "match" && <p style={{ margin: 0 }}><strong className="ok">✓ Match.</strong> The card you see is exactly the card that was sealed{expected ? "" : ""}.</p>}
-        {s.kind === "mismatch" && <p style={{ margin: 0 }}><strong className="bad">× Mismatch.</strong> This card differs from the one sealed on Solana.</p>}
-        {s.kind === "error" && <p style={{ margin: 0 }}><strong className="bad">{s.msg}</strong></p>}
+      <button className="btn sm primary" onClick={run} disabled={busy}>{busy ? "Verifying…" : "Verify receipt in my browser"}</button>
+      <div aria-live="polite" role="status" className="verify-result" style={{ flexBasis: "100%", display: "grid", gap: 8 }}>
+        {r && (
+          <ol className="vsteps">
+            {r.steps.slice(0, shown).map((s) => <li key={s.name} className={s.ok ? "ok" : "bad"}><b>{s.ok ? "✓" : "×"} {s.name}</b><span className="mono">{s.detail}</span></li>)}
+          </ol>
+        )}
+        {r && shown === r.steps.length && <p style={{ margin: 0 }}><strong className={r.status === "finalized" || r.status === "confirmed" ? "ok" : "bad"}>{label[r.status]}</strong> {r.status === "mismatch" ? "This card is not the one sealed on Solana, or the transaction is not a valid Vett receipt." : r.status === "unavailable" ? "The transaction could not be read; try again shortly." : "The card you see is exactly the card that was sealed."}</p>}
+        {err && <p style={{ margin: 0 }}><strong className="bad">{err}</strong></p>}
+        <p className="small" style={{ margin: 0 }}>A receipt proves this card was not changed after sealing. It does not prove the upstream data was correct. Run it yourself: <span className="mono">node scripts/verify-receipt.mjs {id}</span></p>
       </div>
     </>
   );

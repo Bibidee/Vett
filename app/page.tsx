@@ -141,6 +141,7 @@ export default async function Home() {
                   <span className="feed-meta">
                     <span>token <a href={solscan("token", c.tokenAddress, "mainnet-beta")}>{short(c.tokenAddress)}</a></span>
                     <span>{ago(c.createdAt)}</span>
+                    {c.sourceKind !== "user_web" && c.sourceKind !== "user_telegram" && <span>{{ collected_public: "collected public promo", founder_test: "builder test", demo: "demo", synthetic: "synthetic", legacy_unclassified: "pre-provenance" }[c.sourceKind as string] ?? c.sourceKind}</span>}
                     {c.receipt?.status === "confirmed" && c.receipt.signature ? <a href={solscan("tx", c.receipt.signature, c.receipt.network)}>receipt ↗ ({c.receipt.network})</a> : <span>receipt pending</span>}
                     <Link href={`/c/${c.id}`}>open card →</Link>
                   </span>
