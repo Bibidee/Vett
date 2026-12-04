@@ -1,10 +1,15 @@
-# Progress
-**Done:** repo hygiene + gitleaks CI; scaffold; rules v1 + boundary tests; evidence client; extractor; card hash; receipts; orchestrator; API-01/02; web UI (home, card, method, Verify); Telegram handler; 50 unit tests; production build green; Vercel project `vett` linked to the repo.
-**Doing:** waiting on secrets (see NEEDS YOU).
-**Done (3 Dec, later):** CoinGecko key stored (Vercel sensitive + proxy credential); X1 run, FAIL on dev holding 75% → R-DEV off; X2 pass; T-06 live pass.
-**Done (4 Dec):** free pattern extractor; OpenAI extractor (key in Vercel) with pattern fallback; Telegram bot @VettCheckBot token, webhook secret, IP salt in Vercel.
-**Receipts (4 Dec):** wallet funded on devnet; first receipt confirmed and verified (T-11 pass).
-**Live (4 Dec):** https://vett-orcin.vercel.app, with the @VettCheckBot webhook connected. Production deployment protection was changed to previews only so the public site and Telegram can reach it.
-**Done (4 Dec, late):** token snapshot + charts on cards, claimed-vs-chain number lines, Shill Ledger (P1) live; production check 01M90TFT1PVMVDVJ5AD89EZ243 sealed and browser-verified.
-**Blocked:** Neon DB (owner: Vercel → Storage → Neon), mainnet receipt (needs ~0.002 SOL on CaHWV4Jw…W55m, later).
-**Next:** owner decision on R-DEV; X4 hand-check of near-zero locked % on PumpSwap; set env vars; db push; deploy; Playwright E2E; T-11 on devnet; real-group checks; P1 only after P0 is live.
+# Progress (4 Dec 2026, evening)
+
+**Live:** https://vett-orcin.vercel.app · @VettCheckBot · rules 2.0.0 · receipts v2 on devnet.
+
+**Done**
+- Audit (AUDIT.md) and full remediation of critical/high findings: rules 2.0.0, semantic extraction + guard, strict evidence, token identification.
+- Provenance (promotions, source kinds, unlisted), Claim History (/p/{id}, recheck), Shill Ledger v2 (cohorts, dedupe, denominators, CI, CSV/JSON).
+- Receipts v2 (leased, idempotent, signer-bound), strict browser + CLI verification (12-step, FINALIZED on real receipts).
+- Security: size caps, budgets, Telegram dedupe/threading, gitleaks full-history clean, client bundle clean.
+- Tests: 158 unit/integration (PGlite Postgres), 12 Playwright; CI (typecheck, tests, build, audit, e2e, gitleaks).
+- Research: protocol pre-registered; sweep 1 (394 tokens) → Finding 1.
+
+**Blocked on owner** (OWNER_ACTIONS.md): mainnet funding (0.003 SOL), social promotion corpus (40+), independent reviewer, real Telegram groups, independent users, Coingecko terms check, demo video + submission.
+
+**Next (agent)**: run the corpus through Vett as soon as it arrives; score extraction/verdicts per METHODOLOGY §B6; switch production receipts to mainnet after funding; publish RESEARCH.md results.

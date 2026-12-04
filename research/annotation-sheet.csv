@@ -1,0 +1,5 @@
+# Vett annotation sheet (METHODOLOGY.md §B6). One row per factual claim you find in the promotion, whether or not Vett found it.
+# type: liquidity_locked | liquidity_burned | liquidity_permanent | liquidity_lock_duration | liquidity_no_removal | dev_holding | authority_revoked | holder_count | top10_share | other
+# operator: > >= < <= = ~ is ; modality: asserted | question | future | hypothetical | reported ; negated: yes/no ; subject (dev_holding): dev_wallet | team | insiders
+# human_verdict (only for decided claims you re-check by hand from the card's evidence + GeckoTerminal/Solscan): supported | contradicted | cant_verify
+annotator,check_id_or_link,promotion_text_excerpt,claim_span_exact,type,operator,value,negated,modality,subject,human_verdict,notes
