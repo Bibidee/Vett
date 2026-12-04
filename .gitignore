@@ -19,3 +19,5 @@ test-results/
 
 # raw phase-zero output stays local until reviewed
 x1-results.*
+test-results/
+playwright-report/

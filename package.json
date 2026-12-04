@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "hooks": "git config core.hooksPath .githooks",
     "db:migrate": "node scripts/migrate.mjs",
+    "e2e": "playwright test --trace off",
     "x1": "node --env-file=.env scripts/x1-coverage.mjs"
   },
   "dependencies": {

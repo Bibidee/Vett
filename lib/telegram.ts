@@ -24,7 +24,9 @@ export function renderCard(c: PublicCheck, baseUrl: string): string {
   const lines = [`Vett: ${c.claims.length} claim${c.claims.length === 1 ? "" : "s"} checked, ${bad} contradicted`, ""];
   for (const x of shown) lines.push(`${ICON[x.verdict]} ${WORD[x.verdict]} · ${x.span.slice(0, 60)} · ${brief(x)}`);
   if (c.claims.length > shown.length) lines.push(`+${c.claims.length - shown.length} more claims on the web`);
-  lines.push("", `${baseUrl}/c/${c.id}`, "On-chain data powered by Coingecko API · Point-in-time data, not investment advice");
+  const at = c.checkedAt ?? c.createdAt;
+  lines.push("", `Data read ${at ? new Date(at).toUTCString().slice(5, 22) + " UTC" : "at check time"} · rules v${c.rulesVersion}${c.provenance?.visibility === "unlisted" ? " · unlisted card (link only)" : ""}`);
+  lines.push(`${baseUrl}/c/${c.id}`, "On-chain data powered by Coingecko API · Point-in-time data, not investment advice");
   return lines.join("\n");
 }
 
