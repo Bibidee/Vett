@@ -5,14 +5,23 @@ export const WORD = { supported: "Supported", contradicted: "Contradicted", cant
 export const REASONS: Record<string, string> = {
   OUT_OF_SCOPE: "Not checkable onchain", NO_POOL: "No pool found", EVIDENCE_UNAVAILABLE: "Data unavailable", FIELD_MISSING: "Field not returned",
   BETWEEN_THRESHOLDS: "Between rule thresholds", STALE_OR_UNDATED: "Data too old to contradict", NO_REMOVAL_DATA: "Removals unchecked on this DEX",
-  AMBIGUOUS_CLAIM: "Claim too vague", RULE_ERROR: "Rule error", TYPE_DISABLED: "Claim type switched off",
+  AMBIGUOUS_CLAIM: "Claim could not be read reliably", RULE_ERROR: "Rule error", TYPE_DISABLED: "Claim type switched off",
+  NOT_ASSERTED: "Not a present-tense claim", OTHER_TOKEN: "About a different token", SCOPE_BROADER_THAN_EVIDENCE: "Broader than the data covers",
+  POOL_EMPTY_OR_UNKNOWN: "Pool is empty or unknown", SCOPE_MULTI_POOL: "Liquidity spread across pools", STALE_VS_RECENT_REMOVAL: "Recent removal not reflected yet",
+  BURN_NOT_VERIFIABLE: "Burning not verifiable", PERMANENCE_NOT_VERIFIABLE: "Permanence not verifiable", LOCK_DURATION_UNAVAILABLE: "Lock duration not in data",
+  UNSUPPORTED_DEX: "No event data for this DEX", EVIDENCE_INCOMPLETE: "Event history incomplete", HISTORY_BEFORE_COVERAGE: "Pool older than event history",
+  AUTHORITY_UNKNOWN: "Authority field missing or malformed", OK: "Matches the claim", LOCKED_MISMATCH: "Locked % differs", HOLDING_MISMATCH: "Holding differs",
+  COUNT_MISMATCH: "Holder count differs", SHARE_MISMATCH: "Top-10 share differs", AUTHORITY_SET: "Authority still set", AUTHORITY_REVOKED: "Authority revoked",
+  REMOVALS_FOUND: "Removals found",
 };
+export const MODALITY: Record<string, string> = { question: "question", future: "promise / target", hypothetical: "conditional", reported: "attributed to others" };
 export const LABEL: Record<string, string> = {
   developerHoldingPct: "Developer holds", developerAddress: "Developer wallet", holdersCount: "Holders", top10Pct: "Top 10 hold", lastUpdated: "Holder data updated",
   lockedLiquidityPct: "Liquidity locked", removeEvents: "Removal events", removedUsd: "Removed (USD)", removedSharePct: "Removed vs reserve",
-  mintAuthority: "Mint authority", freezeAuthority: "Freeze authority",
+  mintAuthority: "Mint authority", freezeAuthority: "Freeze authority", reserveUsd: "Pool reserve (USD)", mainPoolSharePct: "Main pool share of liquidity",
+  historyComplete: "Event history complete", poolCreatedAt: "Pool created", tokenProgram: "Token program",
 };
-const PCT = new Set(["developerHoldingPct", "top10Pct", "lockedLiquidityPct", "removedSharePct"]);
+const PCT = new Set(["developerHoldingPct", "top10Pct", "lockedLiquidityPct", "removedSharePct", "mainPoolSharePct"]);
 export const fmtVal = (k: string, v: unknown) =>
   v === null || v === undefined ? "—" : typeof v === "number" ? `${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}${PCT.has(k) ? "%" : ""}` : String(v);
 
@@ -25,7 +34,8 @@ export function shows(c: ClaimView): string {
     const st = (v: unknown) => (v === null ? "revoked" : "set");
     return `Mint ${st(a.mintAuthority)} · Freeze ${st(a.freezeAuthority)}`;
   }
-  const n = Object.entries(a).find(([, v]) => typeof v === "number");
+  const PRIORITY = ["developerHoldingPct", "holdersCount", "top10Pct", "lockedLiquidityPct", "removeEvents"];
+  const n = PRIORITY.map((k) => [k, a[k]] as const).find(([, v]) => typeof v === "number") ?? Object.entries(a).find(([, v]) => typeof v === "number");
   return n ? `${LABEL[n[0]] ?? n[0]} ${fmtVal(n[0], n[1])}` : (REASONS[c.reason] ?? "—");
 }
 export const short = (a: string, n = 4) => (a.length > 2 * n + 1 ? `${a.slice(0, n)}…${a.slice(-n)}` : a);

@@ -305,3 +305,5 @@ table.rules thead th { font: 500 11px/1 var(--mono); letter-spacing: .1em; text-
 .reasons b { text-align: right; }
 
 .stats + .panel { margin-top: 16px; }
+.prop { display: block; margin-top: 6px; font: 12.5px/1.4 var(--mono); color: var(--mid); }
+.limits { margin: 14px 0 0; padding-left: 18px; color: var(--mid); font-size: 13.5px; display: grid; gap: 4px; }

@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   let body: unknown;
   try { body = await req.json(); } catch { return NextResponse.json({ error: "TEXT_LENGTH" }, { status: 400 }); }
   const p = parseInput(body);
-  if (!p.ok) return NextResponse.json({ error: p.error }, { status: 400 });
+  if (!p.ok) return NextResponse.json(p.error === "AMBIGUOUS_TOKEN" ? { error: p.error, candidates: p.candidates } : { error: p.error }, { status: 400 });
   if (isQuoteToken(p.token)) return NextResponse.json({ error: "UNSUPPORTED_TOKEN" }, { status: 400 });
 
   const ip = (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();

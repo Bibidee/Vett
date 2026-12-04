@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 import { segments } from "@/lib/highlight";
-import { ICON, LABEL, REASONS, WORD, fmtVal, short, shows, solscan, TELEGRAM_URL } from "@/lib/present";
+import { ICON, LABEL, MODALITY, REASONS, WORD, fmtVal, short, shows, solscan, TELEGRAM_URL } from "@/lib/present";
 import type { PublicCheck } from "@/lib/view";
 import { TgIcon } from "./Icons";
 import { VerifyButton } from "./VerifyButton";
@@ -11,7 +11,7 @@ import { TokenSnapshot } from "./TokenSnapshot";
 import { lineFor } from "@/lib/zones";
 
 const STEPS = ["Reading the claims", "Fetching live evidence from Coingecko and Solana", "Applying rules v1", "Sealing the card on Solana"];
-const ERR: Record<string, string> = { EXTRACTION_FAILED: "We couldn’t read claims from that text.", UNSUPPORTED_TOKEN: "This token is the quote side of its main pool, so it can’t be checked.", INTERNAL_ERROR: "Something went wrong on our side." };
+const ERR: Record<string, string> = { NOT_A_MINT: "That address is not a token mint (it may be a pool or a wallet). Paste the token’s mint address.", EXTRACTION_FAILED: "We couldn’t read claims from that text.", UNSUPPORTED_TOKEN: "This token is the quote side of its main pool, so it can’t be checked.", INTERNAL_ERROR: "Something went wrong on our side." };
 const utc = (iso: string) => new Date(iso).toUTCString().replace("GMT", "UTC");
 
 /** Links that let a reader check the evidence themselves. */
@@ -91,7 +91,8 @@ export function CardView({ initial, url }: { initial: PublicCheck; url: string }
             <li key={i} className="panel claim">
               <button aria-expanded={open === i} aria-controls={`ev${i}`} onClick={() => setOpen(open === i ? null : i)}>
                 <span className="num">{String(i + 1).padStart(2, "0")}</span>
-                <span><span className="lbl">Says</span><span className="said">“{cl.span}”</span></span>
+                <span><span className="lbl">Says{cl.modality && cl.modality !== "asserted" ? ` · ${MODALITY[cl.modality] ?? cl.modality}` : ""}</span><span className="said">“{cl.span}”</span>
+                  {cl.proposition && cl.type !== "other" && <span className="prop">Read as: {cl.proposition}</span>}</span>
                 <span className={`stamp land ${cl.verdict}`} style={{ animationDelay: `${150 + i * 90}ms` }}>{ICON[cl.verdict]} {WORD[cl.verdict]}</span>
                 <span className="shown"><span><span className="lbl" style={{ textAlign: "inherit" }}>Shows</span>{shows(cl)}</span></span>
                 <span className="chev" aria-hidden>›</span>
@@ -101,10 +102,12 @@ export function CardView({ initial, url }: { initial: PublicCheck; url: string }
                   <p>{cl.explanation}</p>
                   {(() => { const l = lineFor(cl.type, cl.value, cl.actual as Record<string, unknown> | null); return l ? <NumberLine line={l} verdict={cl.verdict} /> : null; })()}
                   <dl className="kv">
-                    <dt>Rule</dt><dd>{cl.rule} · v{c.rulesVersion} · {REASONS[cl.reason] ?? cl.reason}</dd>
+                    <dt>Rule</dt><dd>{cl.rule} · v{cl.ruleVersion ?? c.rulesVersion} · {REASONS[cl.reason] ?? cl.reason} <span className="small">({cl.reason})</span></dd>
+                    {cl.proposition && <><dt>Normalised claim</dt><dd>{cl.proposition}</dd></>}
                     {cl.actual && Object.entries(cl.actual).map(([k, v]) => <Fragment key={k}><dt>{LABEL[k] ?? k}</dt><dd>{fmtVal(k, v)}</dd></Fragment>)}
                     {cl.evidence.map((e) => <Fragment key={e.key}><dt>Read from</dt><dd>{e.path}<br /><span className="small">{e.fetchedAt ? utc(e.fetchedAt) : ""}</span></dd></Fragment>)}
                   </dl>
+                  {cl.limitations && cl.limitations.length > 0 && <ul className="limits" aria-label="Limitations">{cl.limitations.map((l) => <li key={l}>{l}</li>)}</ul>}
                   {sources(c, cl).length > 0 && <div className="links">{sources(c, cl).map(([l, h]) => <a key={h} className="btn sm" href={h} target="_blank" rel="noreferrer">{l} ↗</a>)}</div>}
                 </div>
               )}

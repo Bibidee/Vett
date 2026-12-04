@@ -14,15 +14,18 @@ export function HomeForm() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
+  const [candidates, setCandidates] = useState<string[] | null>(null);
   const addrBad = addr.trim() !== "" && !ADDR.test(addr.trim());
   const textBad = text.length > 4000;
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setErr(null); setBanner(null);
+  async function submit(e: React.FormEvent | null, confirmed?: string) {
+    e?.preventDefault(); setBusy(true); setErr(null); setBanner(null);
     try {
-      const res = await fetch("/api/checks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, tokenAddress: addr.trim() || undefined }) });
+      const token = confirmed ?? (addr.trim() || undefined);
+      const res = await fetch("/api/checks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, tokenAddress: token, confirmToken: Boolean(confirmed) }) });
       const j = await res.json();
       if (res.status === 201) return router.push(`/c/${j.id}`);
+      if (j.error === "AMBIGUOUS_TOKEN") { setCandidates(j.candidates); return; }
       if (res.status === 429) setBanner(`Too many checks from your network. Try again in about ${Math.ceil((j.retryAfterSec ?? 1200) / 60)} minutes.`);
       else if (j.error === "INVALID_ADDRESS") setErr("That doesn't look like a Solana token address.");
       else if (j.error === "TEXT_LENGTH") setErr("Promotion text must be 20 to 4,000 characters.");
@@ -44,6 +47,12 @@ export function HomeForm() {
         {addrBad && <div className="err">That doesn’t look like a Solana address.</div>}
       </div>
       {err && <div className="err" role="alert">{err}</div>}
+      {candidates && (
+        <div className="banner info" role="alert">
+          <b>Which token should be checked?</b> The text names more than one address. Pick the token the claims are about:
+          <div className="actions" style={{ marginTop: 10 }}>{candidates.map((c) => <button key={c} type="button" className="btn sm mono" onClick={() => { setAddr(c); setCandidates(null); void submit(null, c); }}>{c.slice(0, 6)}…{c.slice(-6)}</button>)}</div>
+        </div>
+      )}
       <div aria-live="polite">{banner && <div className="banner" role="alert">{banner}</div>}</div>
       <div className="actions">
         <button className="btn primary" type="submit" disabled={busy || text.trim().length < 20 || textBad || addrBad}>{busy ? "Checking…" : "Check the claims →"}</button>

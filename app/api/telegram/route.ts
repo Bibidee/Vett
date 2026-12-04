@@ -25,7 +25,8 @@ export async function POST(req: Request) {
     try {
       const cmd = parseCommand(m);
       if (!cmd) return void (await say(USAGE));
-      const p = parseInput({ text: cmd.text, tokenAddress: cmd.token, source: "telegram" });
+      const p = parseInput({ text: cmd.text, tokenAddress: cmd.token, confirmToken: Boolean(cmd.token), source: "telegram" });
+      if (!p.ok && p.error === "AMBIGUOUS_TOKEN") return void (await say(`This promotion names more than one address. Reply /check <address> with the token you mean:\n${p.candidates.join("\n")}\nData by Coingecko API`));
       if (!p.ok || isQuoteToken(p.token)) return void (await say(p.ok ? "SOL and stablecoins can't be checked.\nData by Coingecko API" : USAGE));
       if (await limited(store(), `chat:${chat}`, TG_LIMIT)) return void (await say(LIMIT_MSG));
       const wait = await say("Checking…\nData by Coingecko API");
