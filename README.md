@@ -6,9 +6,9 @@ Paste a Solana token promotion and get a per-claim verdict (Supported / Contradi
 
 **Live:** https://vett-orcin.vercel.app · **Telegram:** [@VettCheckBot](https://t.me/VettCheckBot) · **Track:** Analytics, Data & Media
 
-| Home (replays a real check) | Verdict card | Receipt verified in the browser | Mobile |
+| Home (replays a real check) | Verdict card with snapshot and evidence charts | Shill Ledger | Receipt verified in the browser |
 |---|---|---|---|
-| ![Home](docs/screenshots/home.png) | ![Card](docs/screenshots/card.png) | ![Verify](docs/screenshots/verify.png) | ![Mobile](docs/screenshots/card-mobile.png) |
+| ![Home](docs/screenshots/home.png) | ![Card](docs/screenshots/card.png) | ![Ledger](docs/screenshots/ledger.png) | ![Verify](docs/screenshots/verify.png) |
 
 All screenshots show real checks of real tokens (4 Dec 2026, live data). The verify screenshot is production, devnet receipt.
 
