@@ -12,3 +12,9 @@ Record only real product behaviour. If a live API fails during recording, show a
 | 2:30–3:00 | Home page: the scanner replaying a real check; the Coingecko endpoints table in the README. | "Scanners score tokens. Vett checks what people say about them, using Coingecko's long-tail onchain data and Solana for proof." |
 
 Checklist before recording: production on mainnet receipts if funded (otherwise say "devnet" on screen); the promotion is real and public; on-chain attribution visible in every shot showing data.
+
+## Backup demo case: the drained pool (real token, builder-written text)
+If no genuine promotion is available on the day, use this, and say on screen that the promotion text was written by the builder; the token, pool, removal and verdicts are real (RESEARCH.md Finding 3).
+- Card: https://vett-orcin.vercel.app/c/01M91AHX976YQP6Z4ENYVV5HVZ (history: /p/01M91A4BK1E052G4WBH3CCFEY5).
+- Point at: "LP locked 100%" → Can't verify (the pool holds about $0.000001; a 100% lock of an empty pool proves nothing), and "no LP removed" → Contradicted ($206,063.51 removed on 3 Dec, Solscan link in the evidence).
+- Line: "Coingecko's locked figure says 100%. The pool is empty. Vett refuses to call that Supported, and shows you the removal instead."
