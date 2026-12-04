@@ -1,4 +1,5 @@
 import type { PublicCheck } from "./view";
+import { shows } from "./present";
 import { timingSafeEqual } from "node:crypto";
 
 /** Constant-time compare of the webhook secret header (T-13). */
@@ -14,11 +15,7 @@ export const LIMIT_MSG = "Limit reached for this chat (10 checks per hour). Try 
 const ICON = { supported: "✓", contradicted: "×", cant_verify: "?" } as const;
 const WORD = { supported: "Supported", contradicted: "Contradicted", cant_verify: "Can’t verify" } as const;
 
-function brief(c: PublicCheck["claims"][number]): string {
-  const a = c.actual as Record<string, unknown> | null;
-  const first = a ? Object.entries(a).find(([, v]) => v !== null && v !== undefined) : undefined;
-  return first ? `${first[0]}: ${String(first[1])}` : c.reason === "OUT_OF_SCOPE" ? "not checkable onchain" : c.reason.toLowerCase().replace(/_/g, " ");
-}
+const brief = (c: PublicCheck["claims"][number]) => shows(c);
 
 /** Compact plain-text card: header, up to 8 claim lines, link, attribution (UI-04). Plain text so promotion text can't inject markup. */
 export function renderCard(c: PublicCheck, baseUrl: string): string {

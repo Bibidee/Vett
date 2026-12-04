@@ -41,9 +41,27 @@ export function pgStore(url: string): Store {
       return r ? ({ checkId: r.checkId, network: r.network, memo: r.memo, signature: r.signature, status: r.status as ReceiptRow["status"], attempts: r.attempts, confirmedAt: iso(r.confirmedAt) }) : null;
     },
     async listRecent(limit) {
-      const rows = await db.select({ id: t.checks.id, inputText: t.checks.inputText, tokenAddress: t.checks.tokenAddress, createdAt: t.checks.createdAt, card: t.checks.card })
-        .from(t.checks).where(isNotNull(t.checks.card)).orderBy(desc(t.checks.createdAt)).limit(limit);
-      return rows.map((r) => ({ id: r.id, inputText: r.inputText, tokenAddress: r.tokenAddress, createdAt: r.createdAt.toISOString(), counts: countVerdicts(r.card as Card | null) }));
+      const rows = await db.select({ id: t.checks.id, inputText: t.checks.inputText, tokenAddress: t.checks.tokenAddress, createdAt: t.checks.createdAt, card: t.checks.card,
+        rStatus: t.receipts.status, rSig: t.receipts.signature, rNet: t.receipts.network })
+        .from(t.checks).leftJoin(t.receipts, eq(t.receipts.checkId, t.checks.id))
+        .where(isNotNull(t.checks.card)).orderBy(desc(t.checks.createdAt)).limit(limit);
+      return rows.map((r) => ({ id: r.id, inputText: r.inputText, tokenAddress: r.tokenAddress, createdAt: r.createdAt.toISOString(), counts: countVerdicts(r.card as Card | null),
+        receipt: r.rStatus ? { status: r.rStatus, signature: r.rSig, network: r.rNet ?? "" } : null }));
+    },
+    async stats() {
+      const [v] = await db.execute<{ checks: string; supported: string; contradicted: string; cant_verify: string }>(sql`
+        SELECT count(DISTINCT c.id) AS checks,
+               count(*) FILTER (WHERE x->>'verdict' = 'supported') AS supported,
+               count(*) FILTER (WHERE x->>'verdict' = 'contradicted') AS contradicted,
+               count(*) FILTER (WHERE x->>'verdict' = 'cant_verify') AS cant_verify
+        FROM checks c LEFT JOIN LATERAL jsonb_array_elements(COALESCE(c.card->'claims', '[]'::jsonb)) x ON true
+        WHERE c.card IS NOT NULL`).then((r) => r.rows);
+      const [rc] = await db.execute<{ n: string }>(sql`SELECT count(*) AS n FROM receipts WHERE status = 'confirmed'`).then((r) => r.rows);
+      const [last] = await db.select({ checkId: t.receipts.checkId, signature: t.receipts.signature, network: t.receipts.network }).from(t.receipts)
+        .where(eq(t.receipts.status, "confirmed")).orderBy(desc(t.receipts.confirmedAt)).limit(1);
+      const n = (x?: string) => Number(x ?? 0);
+      const s = { checks: n(v?.checks), supported: n(v?.supported), contradicted: n(v?.contradicted), cant_verify: n(v?.cant_verify) };
+      return { ...s, claims: s.supported + s.contradicted + s.cant_verify, receipts: n(rc?.n), lastReceipt: last?.signature ? { checkId: last.checkId, signature: last.signature, network: last.network } : null };
     },
     async hit(bucket, ttlSec) {
       const exp = new Date(Date.now() + ttlSec * 1000);

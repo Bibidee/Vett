@@ -16,10 +16,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!c || !c.claims.length) return { title: "Vett check" };
   const n = c.claims.length, bad = c.claims.filter((x) => x.verdict === "contradicted").length;
   const title = `${n} claim${n === 1 ? "" : "s"} checked: ${bad} contradicted`;
-  return { title, openGraph: { title, description: "Data by Coingecko API · point-in-time data, not investment advice" }, twitter: { card: "summary", title } };
+  const description = "Checked with Vett against Coingecko onchain data and Solana. Data by Coingecko API · point-in-time data, not investment advice.";
+  return { title, description, openGraph: { title, description }, twitter: { card: "summary_large_image", title, description } };
 }
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const c = await load((await params).id);
   if (!c) notFound();
-  return <CardView initial={c} />;
+  return <CardView initial={c} url={`${env.baseUrl || "https://vett-orcin.vercel.app"}/c/${c.id}`} />;
 }

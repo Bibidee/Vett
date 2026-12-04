@@ -18,13 +18,16 @@ export interface Store {
   getCheck(id: string): Promise<(CheckRow & { evidence: EvidenceRow[] }) | null>;
   upsertReceipt(r: ReceiptRow): Promise<void>;
   getReceipt(checkId: string): Promise<ReceiptRow | null>;
+  /** Public totals for the home page (real, from stored cards and receipts). */
+  stats(): Promise<Stats>;
   /** Most recent checks that have verdicts (for the public feed). */
   listRecent(limit: number): Promise<RecentCheck[]>;
   /** Atomically increments and returns the new count for a bucket, creating it with a TTL. */
   hit(bucket: string, ttlSec: number): Promise<number>;
 }
 
-export interface RecentCheck { id: string; inputText: string; tokenAddress: string; createdAt: string; counts: { supported: number; contradicted: number; cant_verify: number } }
+export interface Stats { checks: number; claims: number; supported: number; contradicted: number; cant_verify: number; receipts: number; lastReceipt: { checkId: string; signature: string; network: string } | null }
+export interface RecentCheck { id: string; inputText: string; tokenAddress: string; createdAt: string; receipt: { status: string; signature: string | null; network: string } | null; counts: { supported: number; contradicted: number; cant_verify: number } }
 export const countVerdicts = (card: Card | null) => {
   const c = { supported: 0, contradicted: 0, cant_verify: 0 };
   for (const x of card?.claims ?? []) c[x.verdict]++;
@@ -46,7 +49,14 @@ export class MemoryStore implements Store {
   async getReceipt(id: string) { return this.receipts.get(id) ?? null; }
   async listRecent(limit: number) {
     return [...this.checks.values()].filter((c) => c.card).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit)
-      .map((c) => ({ id: c.id, inputText: c.inputText, tokenAddress: c.tokenAddress, createdAt: c.createdAt, counts: countVerdicts(c.card) }));
+      .map((c) => { const r = this.receipts.get(c.id); return { id: c.id, inputText: c.inputText, tokenAddress: c.tokenAddress, createdAt: c.createdAt, counts: countVerdicts(c.card), receipt: r ? { status: r.status, signature: r.signature, network: r.network } : null }; });
+  }
+  async stats() {
+    const s: Stats = { checks: 0, claims: 0, supported: 0, contradicted: 0, cant_verify: 0, receipts: 0, lastReceipt: null };
+    for (const c of this.checks.values()) { if (!c.card) continue; s.checks++; const n = countVerdicts(c.card); s.supported += n.supported; s.contradicted += n.contradicted; s.cant_verify += n.cant_verify; }
+    s.claims = s.supported + s.contradicted + s.cant_verify;
+    for (const r of this.receipts.values()) if (r.status === "confirmed" && r.signature) { s.receipts++; s.lastReceipt = { checkId: r.checkId, signature: r.signature, network: r.network }; }
+    return s;
   }
   async hit(bucket: string, ttlSec: number) {
     const now = Date.now(); const b = this.buckets.get(bucket);

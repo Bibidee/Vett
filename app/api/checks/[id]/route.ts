@@ -20,7 +20,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   // Viewing retries a receipt that is not confirmed yet (P0-06).
   // Only when failed, or stuck for >90 s, so polling during the first send never double-sends.
   const stuck = Date.now() - Date.parse(c.createdAt) > 90_000;
-  if (c.card && r?.status !== "confirmed" && (r?.status === "failed" || stuck)) {
+  if (c.card && r?.status !== "confirmed" && (r?.attempts ?? 0) < 12 && (r?.status === "failed" || stuck)) {
     after(() => ensureReceipt(id, deps()));
   }
   r = r ?? null;
