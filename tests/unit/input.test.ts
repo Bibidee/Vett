@@ -7,10 +7,20 @@ import { MemoryStore } from "@/lib/store";
 
 const T = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
 describe("T-01 input validation (P0-01)", () => {
-  it("valid input parses", () => { expect(parseInput({ text: "LP burned, dev holds 0%, renounced", tokenAddress: T })).toMatchObject({ ok: true, token: T }); });
+  it("valid input parses (default visibility public)", () => { expect(parseInput({ text: "LP burned, dev holds 0%, renounced", tokenAddress: T })).toMatchObject({ ok: true, token: T, visibility: "public" }); });
   it("blank address -> first base58 match in text", () => { expect(parseInput({ text: `Buy ${T} now, LP burned, dev 0%` })).toMatchObject({ ok: true, token: T }); });
   it("no address anywhere -> INVALID_ADDRESS", () => { expect(parseInput({ text: "LP burned, dev holds 0%, renounced ok" })).toEqual({ ok: false, error: "INVALID_ADDRESS" }); });
   it("bad address -> INVALID_ADDRESS", () => { expect(parseInput({ text: "LP burned, dev holds 0%, renounced", tokenAddress: "0xabc" })).toEqual({ ok: false, error: "INVALID_ADDRESS" }); });
+  it("Base58-looking but not a 32-byte key -> INVALID_ADDRESS", () => { expect(parseInput({ text: "LP burned, dev holds 0%, renounced", tokenAddress: "1111111111111111111111111111111111111111111" }).ok).toBe(false); });
+  it("two different addresses in the text -> AMBIGUOUS_TOKEN with both", () => {
+    const r = parseInput({ text: `${T} and 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU both moon, LP burned` });
+    expect(r).toEqual({ ok: false, error: "AMBIGUOUS_TOKEN", candidates: [T, "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU"] });
+  });
+  it("explicit address conflicting with the text needs confirmation", () => {
+    const text = "Buy 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU now, LP burned";
+    expect(parseInput({ text, tokenAddress: T })).toMatchObject({ ok: false, error: "AMBIGUOUS_TOKEN" });
+    expect(parseInput({ text, tokenAddress: T, confirmToken: true })).toMatchObject({ ok: true, token: T });
+  });
   it("text length bounds", () => {
     expect(parseInput({ text: "short", tokenAddress: T })).toEqual({ ok: false, error: "TEXT_LENGTH" });
     expect(parseInput({ text: "x".repeat(4001), tokenAddress: T })).toEqual({ ok: false, error: "TEXT_LENGTH" });

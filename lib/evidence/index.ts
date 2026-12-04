@@ -1,4 +1,4 @@
-import type { EvidenceSet } from "../types";
+import type { EvidenceSet, LiqData, Slot } from "../types";
 import { E, LIQ_EVENT_DEXES, cgGet, parseInfo, parseLiq, parseOhlcv, parsePool, parsePools, slot, type CgOpts } from "./coingecko";
 import { fetchAuthority } from "./rpc";
 
@@ -10,9 +10,33 @@ const QUOTES = new Set([
 ]);
 export const isQuoteToken = (t: string) => QUOTES.has(t);
 
+/** Removal pages followed per check (50 events each). Beyond this the history is marked incomplete (A-11). */
+export const LIQ_PAGE_CAP = 4;
+
 export interface EvidenceDeps { cg: CgOpts; rpcUrl: string; fetcher?: typeof fetch }
 
-/** E1 + E2 + S1 in parallel; then E3 (+E6 if the DEX supports it). <= 5 CoinGecko calls per check. */
+/** Follows `next_cursor` up to LIQ_PAGE_CAP pages. `complete` is true only if the last page had no cursor. */
+async function fetchRemovals(pool: string, cg: CgOpts): Promise<Slot<LiqData>> {
+  const events: LiqData["events"] = [];
+  let cursor: string | undefined, first: Awaited<ReturnType<typeof cgGet>> | null = null, pages = 0;
+  for (; pages < LIQ_PAGE_CAP; ) {
+    const r = await cgGet(E.liq(pool, cursor), cg);
+    first ??= r;
+    const s = slot(r, parseLiq);
+    if (s.state !== "ok") return pages === 0 ? (s as Slot<LiqData>) : { state: "ok", data: { events, complete: false, pages }, path: first.path, httpStatus: 200, fetchedAt: first.fetchedAt };
+    pages++;
+    events.push(...s.data.events);
+    if (!s.data.nextCursor) return { state: "ok", data: { events, complete: true, pages }, path: first.path, httpStatus: 200, fetchedAt: first.fetchedAt };
+    cursor = s.data.nextCursor;
+  }
+  return { state: "ok", data: { events, complete: false, pages }, path: first!.path, httpStatus: 200, fetchedAt: first!.fetchedAt };
+}
+
+/**
+ * Evidence for one mint. E1 (info) + E2 (pools) + S1 (authority) in parallel; then E3 (main pool, identity-checked),
+ * E6 (removals, supported DEXes only, paginated) and the optional OHLCV context. Evidence calls and context calls are
+ * separate: a chart failure never affects a verdict. `now` is taken after the last evidence read (A-24).
+ */
 export async function collectEvidence(token: string, d: EvidenceDeps): Promise<{ evidence: EvidenceSet; pool: string | null; dex: string | null }> {
   if (isQuoteToken(token)) throw new UnsupportedToken();
   const nowFn = d.cg.now ?? (() => new Date());
@@ -24,26 +48,31 @@ export async function collectEvidence(token: string, d: EvidenceDeps): Promise<{
   ]);
   const info = slot(infoR, parseInfo);
   const poolsSlot = slot(poolsR, parsePools);
-  const base: Omit<EvidenceSet, "pool" | "liq" | "noPool"> = { now: nowFn().toISOString(), info, authority };
 
   if (poolsSlot.state !== "ok") {
     const un = { state: "unavailable" as const, reason: "POOLS_UNAVAILABLE", path: poolsR.path, httpStatus: poolsR.status };
-    return { evidence: { ...base, noPool: false, pool: un, liq: un }, pool: null, dex: null };
+    return { evidence: { now: nowFn().toISOString(), info, authority, noPool: false, pool: un, liq: un }, pool: null, dex: null };
   }
-  const main = [...poolsSlot.data].sort((a, b) => b.reserveUsd - a.reserveUsd)[0];
+  const mine = poolsSlot.data.filter((p) => p.baseToken === token || p.quoteToken === token);
+  const main = [...mine].sort((a, b) => b.reserveUsd - a.reserveUsd)[0];
   if (!main) {
     const un = { state: "unavailable" as const, reason: "NO_POOL" };
-    return { evidence: { ...base, noPool: true, pool: un, liq: un }, pool: null, dex: null };
+    return { evidence: { now: nowFn().toISOString(), info, authority, noPool: true, pool: un, liq: un }, pool: null, dex: null };
   }
-  if (main.quoteToken === token) throw new UnsupportedToken(); // token is the quote side of its main pool
-  // Pool, liquidity events (supported DEXes only) and 7-day price context in parallel: at most 5 Coingecko calls per check.
-  const [poolR, liqR, chartR] = await Promise.all([
+  if (main.baseToken !== token) throw new UnsupportedToken(); // token is the quote side of its main pool
+  const total = mine.reduce((s, p) => s + p.reserveUsd, 0);
+  const share = total > 0 ? main.reserveUsd / total : null;
+
+  const [poolR, liq, chartR] = await Promise.all([
     cgGet(E.pool(main.address), cg),
-    main.dex && LIQ_EVENT_DEXES.has(main.dex) ? cgGet(E.liq(main.address), cg) : Promise.resolve(null),
+    main.dex && LIQ_EVENT_DEXES.has(main.dex) ? fetchRemovals(main.address, cg) : Promise.resolve({ state: "skipped" as const }),
     cgGet(E.ohlcv(main.address), cg),
   ]);
+  const poolSlot = slot(poolR, (b) => parsePool(b, token));
+  const pool = poolSlot.state === "ok" ? { ...poolSlot, data: { ...poolSlot.data, mainPoolShare: share } }
+    : poolR.status === 200 ? { ...poolSlot, reason: "POOL_IDENTITY_MISMATCH_OR_BAD_SHAPE" } : poolSlot;
   return {
-    evidence: { ...base, noPool: false, pool: slot(poolR, parsePool), liq: liqR ? slot(liqR, parseLiq) : { state: "skipped" }, chart: slot(chartR, parseOhlcv) },
+    evidence: { now: nowFn().toISOString(), info, authority, noPool: false, pool, liq, chart: slot(chartR, parseOhlcv) },
     pool: main.address,
     dex: main.dex,
   };

@@ -1,22 +1,24 @@
 import type { Claim, EvidenceSet, RuleResult } from "../types";
-import { HOUR_MS, ageMs, cant, noPool, ref, unavailable } from "./util";
+import { HOLDER_MAX_AGE_MS, OPW, ageMs, cant, compare, fmt, noPool, precheck, ref, result, unavailable } from "./util";
 
-const ID = "R-HOLD";
+const ID = "R-HOLD" as const;
+/** R-HOLD: holder count, with the same 24 h freshness requirement for Supported and Contradicted (A-09). */
 export function applyHold(c: Claim, e: EvidenceSet): RuleResult {
+  const pre = precheck(ID, c, e); if (pre) return pre;
   const np = noPool(ID, e); if (np) return np;
   const un = unavailable(ID, "info", e.info); if (un) return un;
   if (e.info.state !== "ok") return cant(ID, "EVIDENCE_UNAVAILABLE", "Token info unavailable.");
   const evidence = ref("info", e.info);
-  if (c.value === null || c.value < 0) return cant(ID, "AMBIGUOUS_CLAIM", "The claim has no usable holder count.", evidence);
-  if (c.operator === "<=") return cant(ID, "AMBIGUOUS_CLAIM", "Only a lower bound on holder count can be checked.", evidence);
+  if (c.negated || c.value === null || c.value < 0 || !c.operator) return cant(ID, "AMBIGUOUS_CLAIM", "The claim has no usable holder count.", evidence);
   const N = c.value;
   const { holdersCount: n, holdersUpdatedAt } = e.info.data;
   const actual = { holdersCount: n, lastUpdated: holdersUpdatedAt };
   if (n === null) return cant(ID, "FIELD_MISSING", "Holder count was not returned for this token.", evidence, actual);
-  if (n >= N) return { verdict: "supported", actual, ruleId: ID, reason: "OK", explanation: `Data shows ${n.toLocaleString("en-US")} holders (claim: ≥ ${N.toLocaleString("en-US")}).`, evidence };
   const age = ageMs(holdersUpdatedAt, e.now);
-  if (n < 0.8 * N && age !== null && age >= 0 && age < 24 * HOUR_MS)
-    return { verdict: "contradicted", actual, ruleId: ID, reason: "COUNT_BELOW", explanation: `Data shows ${n.toLocaleString("en-US")} holders (claim: ≥ ${N.toLocaleString("en-US")}).`, evidence };
-  if (n < 0.8 * N) return cant(ID, "STALE_OR_UNDATED", "Holder data is older than 24 h or has no update time, so it is not used to contradict.", evidence, actual);
-  return cant(ID, "BETWEEN_THRESHOLDS", `Data shows ${n.toLocaleString("en-US")} holders, within 20% below the claim.`, evidence, actual);
+  if (age === null || age > HOLDER_MAX_AGE_MS) return cant(ID, "STALE_OR_UNDATED", "Holder data is older than 24 hours, undated or dated in the future, so it is not used for a verdict either way.", evidence, actual);
+  const out = compare(n, c.operator, N, c.operator === "~" ? { pad: 0.05 * N, gap: 0.2 * N } : { pad: 0, gap: 0.2 * N });
+  const claim = `claim: ${OPW[c.operator]} ${fmt(N)}`;
+  const limitations = ["Holder data is in beta at Coingecko and counts every non-empty wallet."];
+  if (out === "band") return cant(ID, "BETWEEN_THRESHOLDS", `Data shows ${fmt(n)} holders, within 20% of the claim (${claim}).`, evidence, actual, limitations);
+  return result(ID, { verdict: out, actual, reason: out === "supported" ? "OK" : "COUNT_MISMATCH", explanation: `Data shows ${fmt(n)} holders (${claim}).`, evidence, limitations });
 }

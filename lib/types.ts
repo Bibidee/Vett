@@ -1,8 +1,19 @@
-export const CLAIM_TYPES = ["liquidity_locked", "dev_holding", "authority_revoked", "holder_count", "top10_share", "other"] as const;
+/**
+ * Claim types (rules v2). Liquidity is split by meaning: a lock percentage is not a burn, and absence of removals is
+ * not a permanent lock. Types without reliable evidence still exist so they can be reported as Can't verify instead
+ * of being silently dropped.
+ */
+export const CLAIM_TYPES = [
+  "liquidity_locked", "liquidity_burned", "liquidity_permanent", "liquidity_lock_duration", "liquidity_no_removal",
+  "dev_holding", "authority_revoked", "holder_count", "top10_share", "other",
+] as const;
 export type ClaimType = (typeof CLAIM_TYPES)[number];
-export type Operator = ">=" | "<=" | "=" | "is";
-export type Unit = "pct" | "count" | "bool";
+/** `~` = approximate. Bare numbers are normalised per type (see METHODOLOGY.md, "Normalisation"). */
+export type Operator = ">" | ">=" | "<" | "<=" | "=" | "~" | "is";
+export type Unit = "pct" | "count" | "bool" | "days";
 export type Authority = "mint" | "freeze" | "both";
+export type Modality = "asserted" | "question" | "future" | "hypothetical" | "reported";
+export type Subject = "dev_wallet" | "team" | "insiders";
 
 export interface Claim {
   type: ClaimType;
@@ -10,7 +21,22 @@ export interface Claim {
   value: number | null;
   unit: Unit | null;
   authority: Authority | null;
+  /** Exact source text and its character offsets in the input. */
   span: string;
+  start?: number;
+  end?: number;
+  /** True when the sentence denies the predicate ("mint authority NOT revoked"). */
+  negated?: boolean;
+  modality?: Modality;
+  subject?: Subject | null;
+  /** $TICKERs mentioned in the claim's sentence; checked against the token's symbol. */
+  tickers?: string[];
+  /** Other Solana addresses in the claim's sentence (a claim about a different token). */
+  otherAddresses?: string[];
+  /** Set when the extractor or the guard could not interpret the claim reliably. */
+  ambiguity?: string | null;
+  /** Human-readable normalised proposition, e.g. "Liquidity locked ≥ 95% (unquantified 'locked')". */
+  proposition?: string;
 }
 
 export type VerdictKind = "supported" | "contradicted" | "cant_verify";
@@ -30,17 +56,35 @@ export interface InfoData {
   developerHoldingPct: number | null;
   holdersCount: number | null;
   top10Pct: number | null;
+  /** Upstream holder-data update time (validated ISO, not in the future), or null. */
   holdersUpdatedAt: string | null;
+  /** Public self-description from the token listing (research corpus only; never used by a rule). */
+  description?: string | null;
 }
 export interface PoolData {
   lockedLiquidityPct: number | null; reserveUsd: number | null; dex: string | null;
   priceUsd?: number | null; fdvUsd?: number | null; marketCapUsd?: number | null; volume24hUsd?: number | null; priceChange24hPct?: number | null;
+  createdAt?: string | null;
+  /** Main pool reserve / sum of reserves across the token's listed pools (scope check for token-wide claims). */
+  mainPoolShare?: number | null;
+  poolAddress?: string | null;
 }
 /** Price history for context only (never used by a rule): [unix seconds, close USD], oldest first. */
 export interface ChartData { candles: [number, number][]; timeframe: string }
 export interface LiqEvent { kind: "add" | "remove"; volumeUsd: number; at: string }
-export interface LiqData { events: LiqEvent[] }
-export interface AuthorityData { mint: string | null; freeze: string | null }
+/** `complete` is true only when pagination reached the end (next_cursor null) within the page cap. */
+export interface LiqData { events: LiqEvent[]; complete?: boolean; pages?: number }
+export type AuthState = { state: "null" } | { state: "set"; key: string } | { state: "unknown"; why: string };
+export interface AuthorityData {
+  /** v1 shape kept for old cards: null = revoked, string = set. */
+  mint: string | null;
+  freeze: string | null;
+  /** v2: explicit three-way state per authority. */
+  mintState?: AuthState;
+  freezeState?: AuthState;
+  program?: "spl-token" | "token-2022";
+  extensions?: string[];
+}
 
 export interface EvidenceSet {
   now: string; // ISO; rules never read the clock themselves
@@ -60,7 +104,11 @@ export interface RuleResult {
   verdict: VerdictKind;
   actual: Record<string, unknown> | null;
   ruleId: string;
+  /** Version of this rule's logic, bound in code (lib/rules/registry.ts). */
+  ruleVersion?: string;
   reason: string; // machine code, e.g. NO_POOL
   explanation: string; // one line, data-only wording (INV-03)
   evidence: EvidenceRef[];
+  /** Scope and caveats that apply even to a definitive verdict. */
+  limitations?: string[];
 }

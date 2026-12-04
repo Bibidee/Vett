@@ -20,6 +20,6 @@ describe("claim validation", () => {
   });
   it("bad shape throws SCHEMA_INVALID", () => { expect(() => validateClaims({ nope: 1 }, text)).toThrow("SCHEMA_INVALID"); });
   it("malformed claim is dropped, not fatal", () => {
-    expect(validateClaims({ claims: [{ type: "holder_count", span: "5k holders", operator: "~" }] }, text).claims).toHaveLength(0);
+    expect(validateClaims({ claims: [{ type: "holder_count", span: "5k holders", operator: "~~" }] }, text).claims).toHaveLength(0);
   });
 });

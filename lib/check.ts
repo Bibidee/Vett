@@ -7,7 +7,7 @@ import type { EvidenceRow, Store } from "./store";
 
 export interface CheckDeps {
   store: Store;
-  extract: (text: string) => Promise<{ claims: Claim[]; extractor: string }>;
+  extract: (text: string, token: string) => Promise<{ claims: Claim[]; extractor: string }>;
   collect: (token: string) => Promise<{ evidence: EvidenceSet; pool: string | null; dex: string | null }>;
   sendMemo: (memo: string) => Promise<string>;
   rulesVersion: string;
@@ -54,10 +54,12 @@ export async function runCheck(id: string, d: CheckDeps): Promise<void> {
     const check = await d.store.getCheck(id);
     if (!check) return;
     await d.store.patchCheck(id, { status: "extracting" });
-    const [ex, ev] = await Promise.allSettled([d.extract(check.inputText), d.collect(check.tokenAddress)]);
+    const [ex, ev] = await Promise.allSettled([d.extract(check.inputText, check.tokenAddress), d.collect(check.tokenAddress)]);
     if (ex.status === "rejected") return fail("EXTRACTION_FAILED");
     if (ev.status === "rejected" && ev.reason instanceof UnsupportedToken) return fail("UNSUPPORTED_TOKEN");
     const { claims, extractor } = ex.value;
+    // A pool or wallet address pasted as the token: refuse rather than check the wrong thing (A-14).
+    if (ev.status === "fulfilled" && ev.value.evidence.authority.state === "unavailable" && ev.value.evidence.authority.reason === "NOT_A_MINT") return fail("NOT_A_MINT");
     // A collector crash is treated as unavailable evidence: Can't verify, never Contradicted (INV-02).
     const dead = { state: "unavailable" as const, reason: "EVIDENCE_ERROR" };
     const col = ev.status === "fulfilled" ? ev.value : { evidence: { now: (d.now?.() ?? new Date()).toISOString(), noPool: false, info: dead, pool: dead, liq: dead, authority: dead } as EvidenceSet, pool: null, dex: null };

@@ -1,32 +1,94 @@
 import type { Claim, EvidenceSet, RuleResult } from "../types";
-import { cant, fmt, noPool, ref, unavailable } from "./util";
+import { HOUR_MS, OPW, cant, compare, fmt, noPool, precheck, ref, result, unavailable } from "./util";
 
-const ID = "R-LIQ";
-export function applyLiq(_c: Claim, e: EvidenceSet): RuleResult {
+/** Below this reserve the pool is effectively empty and a "% locked" figure is meaningless (AUDIT A-03). */
+export const MIN_RESERVE_USD = 1_000;
+/** A removal this recent may not be reflected in the daily locked % yet. */
+export const RECENT_REMOVAL_MS = 48 * HOUR_MS;
+/** Token-wide claims are only judged from the main pool when it holds at least this share of listed liquidity. */
+export const MIN_MAIN_POOL_SHARE = 0.5;
+/** CoinGecko liquidity-event history starts here (docs: "Event history is available from May 2026 onwards"). */
+export const LIQ_HISTORY_FROM = "2026-05-01T00:00:00Z";
+
+function removals(e: EvidenceSet) {
+  if (e.liq.state !== "ok") return null;
+  const rem = e.liq.data.events.filter((x) => x.kind === "remove");
+  const usd = rem.reduce((s, x) => s + x.volumeUsd, 0);
+  const latest = rem.map((x) => Date.parse(x.at)).filter((t) => !Number.isNaN(t)).sort((a, b) => b - a)[0] ?? null;
+  return { count: rem.length, usd, latest, complete: e.liq.data.complete === true };
+}
+
+const LOCK_LIMITS = [
+  "Locked % is Coingecko's daily figure for the main pool. It is a share of the LP that exists now, so it is not proof that LP tokens were burned.",
+];
+
+/** R-LIQ-LOCK: "X% of LP locked" (or plain "LP locked" read as ≥ 95%), compared against the claim itself (A-01). */
+export function applyLiqLock(c: Claim, e: EvidenceSet): RuleResult {
+  const ID = "R-LIQ-LOCK" as const;
+  const pre = precheck(ID, c, e); if (pre) return pre;
   const np = noPool(ID, e); if (np) return np;
   const un = unavailable(ID, "pool", e.pool); if (un) return un;
   if (e.pool.state !== "ok") return cant(ID, "EVIDENCE_UNAVAILABLE", "Pool data unavailable.");
-  const { lockedLiquidityPct: locked, reserveUsd } = e.pool.data;
   const evidence = [...ref("pool", e.pool), ...ref("liquidity_events", e.liq)];
+  const { lockedLiquidityPct: L, reserveUsd, mainPoolShare } = e.pool.data;
+  const r = removals(e);
+  const actual = { lockedLiquidityPct: L, reserveUsd, mainPoolSharePct: mainPoolShare === null || mainPoolShare === undefined ? null : Math.round(mainPoolShare * 1000) / 10, removeEvents: r?.count ?? null };
+  if (c.negated) return cant(ID, "AMBIGUOUS_CLAIM", "A denied lock claim is not checked.", evidence, actual);
+  if (c.value === null || c.value < 0 || c.value > 100 || !c.operator) return cant(ID, "AMBIGUOUS_CLAIM", "The claim has no usable percentage.", evidence, actual);
+  if (L === null) return cant(ID, "FIELD_MISSING", "Locked-liquidity data was not returned for this pool.", evidence, actual);
+  if (reserveUsd === null || reserveUsd < MIN_RESERVE_USD)
+    return cant(ID, "POOL_EMPTY_OR_UNKNOWN", `The main pool holds ${reserveUsd === null ? "an unknown amount" : `$${fmt(reserveUsd)}`} of liquidity, so a locked percentage says nothing about how much is locked.`, evidence, actual);
+  if (mainPoolShare !== null && mainPoolShare !== undefined && mainPoolShare < MIN_MAIN_POOL_SHARE)
+    return cant(ID, "SCOPE_MULTI_POOL", `The main pool holds only ${fmt(mainPoolShare * 100)}% of this token's listed liquidity, so one pool cannot stand for the token.`, evidence, actual);
+  if (r && r.latest !== null && Date.parse(e.now) - r.latest < RECENT_REMOVAL_MS)
+    return cant(ID, "STALE_VS_RECENT_REMOVAL", "Liquidity was removed in the last 48 hours; the daily locked figure may not reflect it yet.", evidence, actual);
+  const tol = c.operator === "~" ? { pad: 2, gap: 10 } : c.operator === "=" ? { pad: 1, gap: 5 } : { pad: 0.5, gap: 5 };
+  const out = compare(L, c.operator, c.value, tol);
+  const claim = `claim: ${OPW[c.operator]} ${fmt(c.value)}%`;
+  const limitations = [...LOCK_LIMITS, ...(mainPoolShare !== null && mainPoolShare !== undefined && mainPoolShare < 0.999 ? [`Main pool only (${fmt(mainPoolShare * 100)}% of listed liquidity).`] : [])];
+  if (out === "band") return cant(ID, "BETWEEN_THRESHOLDS", `Data shows ${fmt(L)}% locked, inside the tolerance band of the claim (${claim}).`, evidence, actual, limitations);
+  return result(ID, { verdict: out, actual, reason: out === "supported" ? "OK" : "LOCKED_MISMATCH", explanation: `Data shows ${fmt(L)}% of the main pool's liquidity locked (${claim}).`, evidence, limitations });
+}
 
-  let removedUsd = 0, removeCount = 0;
-  const haveEvents = e.liq.state === "ok";
-  if (e.liq.state === "ok") {
-    for (const ev of e.liq.data.events) if (ev.kind === "remove") { removedUsd += ev.volumeUsd; removeCount++; }
-  }
-  const removedShare = haveEvents && reserveUsd && reserveUsd > 0 ? (removedUsd / reserveUsd) * 100 : null;
-  const actual = { lockedLiquidityPct: locked, removeEvents: haveEvents ? removeCount : null, removedUsd: haveEvents ? removedUsd : null, removedSharePct: removedShare };
+/** R-LIQ-BURN: burning cannot be confirmed from lock % or event data, so it is never decided (A-02). */
+export function applyLiqBurn(c: Claim, e: EvidenceSet): RuleResult {
+  const ID = "R-LIQ-BURN" as const;
+  const pre = precheck(ID, c, e); if (pre) return pre;
+  const r = removals(e);
+  const L = e.pool.state === "ok" ? e.pool.data.lockedLiquidityPct : null;
+  const ctx = [L !== null ? `${fmt(L)}% locked` : null, r ? `${r.count} removal event(s)${r.count ? ` ($${fmt(r.usd)})` : ""}` : null].filter(Boolean).join(", ");
+  return cant(ID, "BURN_NOT_VERIFIABLE", `Burned LP cannot be confirmed from the available data${ctx ? ` (context: ${ctx})` : ""}. A lock percentage is not proof of burning.`,
+    [...ref("pool", e.pool), ...ref("liquidity_events", e.liq)], { lockedLiquidityPct: L, removeEvents: r?.count ?? null, removedUsd: r?.usd ?? null });
+}
 
-  // Contradicted only on positive evidence.
-  if (locked !== null && locked <= 50)
-    return { verdict: "contradicted", actual, ruleId: ID, reason: "LOCKED_LOW", explanation: `Data shows ${fmt(locked)}% of liquidity locked.`, evidence };
-  if (removedShare !== null && removedShare >= 10)
-    return { verdict: "contradicted", actual, ruleId: ID, reason: "REMOVALS", explanation: `Data shows liquidity removals of about ${fmt(removedShare)}% of current pool reserve.`, evidence };
+/** R-LIQ-PERM: absence of removals is not proof of a permanent lock. */
+export function applyLiqPerm(c: Claim, e: EvidenceSet): RuleResult {
+  const ID = "R-LIQ-PERM" as const;
+  const pre = precheck(ID, c, e); if (pre) return pre;
+  return cant(ID, "PERMANENCE_NOT_VERIFIABLE", "A permanent lock cannot be confirmed from the available data; no removals so far would not prove it.", ref("pool", e.pool));
+}
 
-  if (locked === null) return cant(ID, "FIELD_MISSING", "Locked-liquidity data was not returned for this pool.", evidence, actual);
-  if (locked < 95) return cant(ID, "BETWEEN_THRESHOLDS", `Data shows ${fmt(locked)}% locked, between the rule thresholds.`, evidence, actual);
-  // Supported needs the removals check; without events data "no removals" can never be assumed.
-  if (!haveEvents) return cant(ID, "NO_REMOVAL_DATA", `Data shows ${fmt(locked)}% locked; liquidity events are not available for this pool, so removals are unchecked.`, evidence, actual);
-  if (removeCount > 0) return cant(ID, "BETWEEN_THRESHOLDS", `Data shows ${fmt(locked)}% locked and ${removeCount} removal event(s) below the contradiction threshold.`, evidence, actual);
-  return { verdict: "supported", actual, ruleId: ID, reason: "OK", explanation: `Data shows ${fmt(locked)}% locked and no removal events returned.`, evidence };
+/** R-LIQ-DUR: lock expiry is not exposed by the data source. */
+export function applyLiqDuration(c: Claim, e: EvidenceSet): RuleResult {
+  const ID = "R-LIQ-DUR" as const;
+  const pre = precheck(ID, c, e); if (pre) return pre;
+  return cant(ID, "LOCK_DURATION_UNAVAILABLE", "Lock duration or expiry is not available from the data source.", ref("pool", e.pool));
+}
+
+/** R-LIQ-REM: "no LP removed". Contradicted by any returned remove event; Supported only with complete history. */
+export function applyLiqNoRemoval(c: Claim, e: EvidenceSet): RuleResult {
+  const ID = "R-LIQ-REM" as const;
+  const pre = precheck(ID, c, e); if (pre) return pre;
+  const np = noPool(ID, e); if (np) return np;
+  if (e.liq.state === "skipped") return cant(ID, "UNSUPPORTED_DEX", "Liquidity events are only available for PumpSwap and Meteora DAMM v2 pools.", ref("pool", e.pool));
+  const un = unavailable(ID, "liquidity_events", e.liq); if (un) return un;
+  const r = removals(e)!;
+  const evidence = [...ref("pool", e.pool), ...ref("liquidity_events", e.liq)];
+  const created = e.pool.state === "ok" ? e.pool.data.createdAt ?? null : null;
+  const actual = { removeEvents: r.count, removedUsd: r.usd, historyComplete: r.complete, poolCreatedAt: created };
+  const limitations = ["Counts removals by any liquidity provider in the main pool, not only the developer."];
+  if (r.count > 0) return result(ID, { verdict: "contradicted", actual, reason: "REMOVALS_FOUND", explanation: `Data shows ${r.count} liquidity removal event(s) totalling about $${fmt(r.usd)}.`, evidence, limitations });
+  if (!r.complete) return cant(ID, "EVIDENCE_INCOMPLETE", "Only part of the event history could be read, so “no removals” cannot be confirmed.", evidence, actual);
+  if (!created || Date.parse(created) < Date.parse(LIQ_HISTORY_FROM)) return cant(ID, "HISTORY_BEFORE_COVERAGE", "The pool is older than the available event history (May 2026), so earlier removals cannot be ruled out.", evidence, actual);
+  return result(ID, { verdict: "supported", actual, reason: "OK", explanation: "Data shows no liquidity removal events over the pool's full history.", evidence, limitations });
 }

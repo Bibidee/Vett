@@ -1,0 +1,28 @@
+/**
+ * Rule registry. Versions are code constants, bound at build time: an environment variable can no longer relabel
+ * changed logic as an older version (A-16). Any change to a rule's behaviour must bump its version here AND update
+ * tests/unit/golden.test.ts, which pins expected verdicts per version. Old cards keep the versions they were sealed with.
+ */
+export const RULESET_VERSION = "2.0.0";
+
+export const RULE_VERSIONS = {
+  "R-LIQ-LOCK": "2.0.0",
+  "R-LIQ-BURN": "2.0.0",
+  "R-LIQ-PERM": "2.0.0",
+  "R-LIQ-DUR": "2.0.0",
+  "R-LIQ-REM": "2.0.0",
+  "R-DEV": "2.0.0",
+  "R-AUTH": "2.0.0",
+  "R-HOLD": "2.0.0",
+  "R-TOP10": "2.0.0",
+  "R-SCOPE": "2.0.0",
+  "R-OFF": "2.0.0",
+  "R-ERR": "2.0.0",
+} as const;
+export type RuleId = keyof typeof RULE_VERSIONS;
+
+/** History, for the method page and old cards. */
+export const RULESET_HISTORY = [
+  { version: "1.0.0", from: "2026-12-03", summary: "Five rules (LIQ, DEV, AUTH, HOLD, TOP10) with fixed thresholds; superseded after the 4 Dec audit (AUDIT.md A-01…A-11)." },
+  { version: "2.0.0", from: "2026-12-04", summary: "Claim-specific bounds and operators, liquidity split into lock/burn/permanent/duration/no-removal, symmetric freshness, ownership scope, strict authority parsing, non-asserted claims never decided." },
+] as const;

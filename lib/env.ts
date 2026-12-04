@@ -1,5 +1,6 @@
 /** Server-only config. Never import from a client component (INV-06). */
 import "server-only";
+import { RULESET_VERSION } from "./rules/registry";
 export const env = {
   get cgKey() { return process.env.CG_PRO_API_KEY ?? ""; },
   get llmKey() { return process.env.LLM_API_KEY ?? ""; },
@@ -14,7 +15,8 @@ export const env = {
   get receiptKey() { return process.env.RECEIPT_SECRET_KEY ?? ""; },
   get tgToken() { return process.env.TELEGRAM_BOT_TOKEN ?? ""; },
   get tgSecret() { return process.env.TELEGRAM_WEBHOOK_SECRET ?? ""; },
-  get rulesVersion() { return process.env.RULES_VERSION || "1.0.0"; },
+  /** Bound to code (lib/rules/registry.ts); RULES_VERSION in the environment is ignored on purpose (AUDIT A-16). */
+  get rulesVersion() { return RULESET_VERSION; },
   /** PUBLIC_BASE_URL, else Vercel's own system URLs (production domain or this deployment). */
   get baseUrl() {
     if (process.env.PUBLIC_BASE_URL) return process.env.PUBLIC_BASE_URL.replace(/\/$/, "");

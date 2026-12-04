@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 
 const TOKEN = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
 const claims: Claim[] = [
-  { type: "dev_holding", operator: "<=", value: 0, unit: "pct", authority: null, span: "dev holds 0%" },
+  { type: "dev_holding", operator: "<=", value: 0, unit: "pct", authority: null, span: "dev holds 0%", subject: "dev_wallet" },
   { type: "holder_count", operator: ">=", value: 5000, unit: "count", authority: null, span: "5k holders" },
   { type: "liquidity_locked", operator: ">=", value: 100, unit: "pct", authority: null, span: "LP burned" },
   { type: "top10_share", operator: "<=", value: 30, unit: "pct", authority: null, span: "top10" },
@@ -21,11 +21,11 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 function upstream(fail: number | null): typeof fetch {
   return (async (url: string | URL | Request) => {
     const u = String(url);
-    if (u.includes("solana.test")) return json(200, { result: { value: { data: { parsed: { type: "mint", info: { mintAuthority: null, freezeAuthority: null } } } } } });
+    if (u.includes("solana.test")) return json(200, { result: { value: { owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", data: { parsed: { type: "mint", info: { mintAuthority: null, freezeAuthority: null } } } } } });
     if (fail !== null && !u.includes("/pools/POOL")) return json(fail, { error: "x" });
-    if (u.endsWith(`/tokens/${TOKEN}/info`)) return json(200, { data: { attributes: { developer_address: "D", developer_holding_percentage: "31", holders: { count: 100, distribution_percentage: { top_10: "80" }, last_updated: "2026-12-03T11:00:00Z" } } } });
+    if (u.endsWith(`/tokens/${TOKEN}/info`)) return json(200, { data: { attributes: { developer_address: "J3k4T9XHhhAGrZ64ukcya19FApC8jf8xaTWwYJfjTR4p", developer_holding_percentage: "31", holders: { count: 100, distribution_percentage: { top_10: "80" }, last_updated: "2026-12-03T11:00:00Z" } } } });
     if (u.endsWith(`/tokens/${TOKEN}/pools`)) return json(200, { data: [{ attributes: { address: "POOL", reserve_in_usd: "1000" }, relationships: { dex: { data: { id: "raydium" } }, base_token: { data: { id: `solana_${TOKEN}` } }, quote_token: { data: { id: "solana_So11111111111111111111111111111111111111112" } } } }] });
-    if (u.includes("/pools/POOL")) return fail !== null ? json(fail, {}) : json(200, { data: { attributes: { locked_liquidity_percentage: "100", reserve_in_usd: "1000" }, relationships: { dex: { data: { id: "raydium" } } } } });
+    if (u.includes("/pools/POOL")) return fail !== null ? json(fail, {}) : json(200, { data: { attributes: { locked_liquidity_percentage: "100", reserve_in_usd: "1000" }, relationships: { dex: { data: { id: "raydium" } }, base_token: { data: { id: `solana_${TOKEN}` } } } } });
     return json(404, {});
   }) as unknown as typeof fetch;
 }
@@ -60,7 +60,7 @@ describe("T-07 failure injection: CoinGecko 429/500 -> Can't verify only", () =>
     expect(by.dev_holding.verdict).toBe("contradicted");
     expect(by.dev_holding.actual).toMatchObject({ developerHoldingPct: 31 });
     expect(by.holder_count.verdict).toBe("contradicted");
-    expect(by.liquidity_locked.reason).toBe("NO_REMOVAL_DATA"); // raydium: no E6, never Supported on locked% alone
+    expect(by.liquidity_locked.verdict).toBe("supported"); // 100% locked, reserve $1,000, no E6 on raydium (no recent-removal signal)
     expect(by.other.reason).toBe("OUT_OF_SCOPE");
   });
 });

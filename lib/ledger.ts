@@ -2,9 +2,9 @@ import type { Card } from "./card";
 import type { ClaimType, VerdictKind } from "./types";
 
 export const LEDGER_MIN = 20; // below this many checks the page says "early data" (UI-05)
-const TYPES: ClaimType[] = ["liquidity_locked", "dev_holding", "authority_revoked", "holder_count", "top10_share", "other"];
+const TYPES: ClaimType[] = ["liquidity_locked", "liquidity_burned", "liquidity_permanent", "liquidity_lock_duration", "liquidity_no_removal", "dev_holding", "authority_revoked", "holder_count", "top10_share", "other"];
 export const TYPE_LABEL: Record<ClaimType, string> = {
-  liquidity_locked: "“LP burned / locked”", dev_holding: "“Dev holds X%”", authority_revoked: "“Mint / freeze renounced”",
+  liquidity_locked: "“LP X% locked”", liquidity_burned: "“LP burned”", liquidity_permanent: "“LP locked forever”", liquidity_lock_duration: "“LP locked for N days”", liquidity_no_removal: "“No LP removed”", dev_holding: "“Dev holds X%”", authority_revoked: "“Mint / freeze renounced”",
   holder_count: "“N+ holders”", top10_share: "“Top 10 hold < P%”", other: "Off-chain & hype (listings, 100x…)",
 };
 type Counts = Record<VerdictKind, number>;
