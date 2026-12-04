@@ -18,7 +18,7 @@ Only real results are recorded here. "Not run" means not run.
 | T-08 E2E XSS | Unit part pass (highlight is slicing); Playwright **not run** | |
 | T-09 21st request → 429 | Counter unit-tested; live **not run** | |
 | T-10 timing | Not run | |
-| T-11 devnet memo / Verify | **Pass** (4 Dec, production on devnet; independent Node script, not the browser button) | Check `01M90QV41MJSZSJRRWD9W2XQ8V`, tx `5RtrCqZj…r36Xa7`, signer `CaHWV4Jw…W55m`. sha256(JCS(public card)) = memo hash → Match; card with one verdict changed → Mismatch. Browser Verify button not yet clicked in a real browser. Mainnet receipt: not done. |
+| T-11 devnet memo / Verify | **Pass** (4 Dec, production on devnet; independent Node script, not the browser button) | Check `01M90QV41MJSZSJRRWD9W2XQ8V`, tx `5RtrCqZj…r36Xa7`, signer `CaHWV4Jw…W55m`. sha256(JCS(public card)) = memo hash → Match; card with one verdict changed → Mismatch. Browser Verify button clicked on production in headless Chromium (4 Dec, after the redesign): "✓ Match", no console errors. Mainnet receipt: not done. |
 | T-12 wording checklist | Not run (templates contain no "scam"/"rug"; asserted in unit tests) | |
 | T-13 real group | Not run | |
 | T-14 gitleaks / bundle | Not run (gitleaks runs in CI; local hook uses a regex fallback) | |
