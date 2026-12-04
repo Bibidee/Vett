@@ -1,3 +1,11 @@
 title = "vett gitleaks"
 [extend]
 useDefault = true
+
+# Solana PUBLIC keys (mint, pool and wallet addresses) are public by definition and appear throughout tests, fixtures
+# and research data next to field names like "token". Allow only values that are exactly a 32-44 char Base58 string.
+# Secrets keep failing: Solana secret keys are 87-88 chars, API keys contain '-' or ':', the admin secret is 64 hex chars.
+[allowlist]
+description = "Solana public keys (32-44 char Base58) are not secrets"
+regexTarget = "secret"
+regexes = ['''^[1-9A-HJ-NP-Za-km-z]{32,44}$''']
