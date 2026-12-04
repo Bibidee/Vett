@@ -26,14 +26,14 @@ export function VerifyButton({ id, signature, network }: { id: string; signature
     } catch (e) { setState({ kind: "error", msg: e instanceof Error ? e.message : "Verification failed" }); }
   }
   return (
-    <div>
-      <button onClick={verify} disabled={state.kind === "busy"}>{state.kind === "busy" ? "Verifying…" : "Verify receipt"}</button>
-      <div aria-live="polite" role="status">
-        {state.kind === "match" && <p><strong>Match.</strong> The recomputed hash equals the memo on Solana.</p>}
-        {state.kind === "mismatch" && <p><strong>Mismatch.</strong> The recomputed hash differs from the memo on Solana.</p>}
-        {state.kind === "error" && <p className="err">{state.msg}</p>}
-        {(state.kind === "match" || state.kind === "mismatch") && <p className="small">Computed <span className="mono">{state.computed}</span><br />On-chain memo <span className="mono">{state.memo}</span></p>}
+    <>
+      <button className="btn sm" onClick={verify} disabled={state.kind === "busy"}>{state.kind === "busy" ? "Verifying…" : "Verify receipt"}</button>
+      <div aria-live="polite" role="status" className="verify-result" style={{ flexBasis: "100%" }}>
+        {state.kind === "match" && <p style={{ margin: 0 }}><strong className="ok">✓ Match.</strong> Your browser recomputed the hash and it equals the memo on Solana.</p>}
+        {state.kind === "mismatch" && <p style={{ margin: 0 }}><strong className="bad">× Mismatch.</strong> The recomputed hash differs from the memo on Solana.</p>}
+        {state.kind === "error" && <p style={{ margin: 0 }}><strong className="bad">{state.msg}</strong></p>}
+        {(state.kind === "match" || state.kind === "mismatch") && <p className="hash" style={{ marginBottom: 0 }}>computed {state.computed}<br />on-chain {state.memo}</p>}
       </div>
-    </div>
+    </>
   );
 }

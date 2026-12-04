@@ -1,8 +1,8 @@
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
-import { eq, sql } from "drizzle-orm";
+import { desc, eq, isNotNull, sql } from "drizzle-orm";
 import * as t from "./schema";
-import type { CheckRow, EvidenceRow, ReceiptRow, Store } from "../store";
+import { countVerdicts, type CheckRow, type EvidenceRow, type ReceiptRow, type Store } from "../store";
 import type { Card } from "../card";
 
 export function pgStore(url: string): Store {
@@ -39,6 +39,11 @@ export function pgStore(url: string): Store {
     async getReceipt(checkId) {
       const [r] = await db.select().from(t.receipts).where(eq(t.receipts.checkId, checkId));
       return r ? ({ checkId: r.checkId, network: r.network, memo: r.memo, signature: r.signature, status: r.status as ReceiptRow["status"], attempts: r.attempts, confirmedAt: iso(r.confirmedAt) }) : null;
+    },
+    async listRecent(limit) {
+      const rows = await db.select({ id: t.checks.id, inputText: t.checks.inputText, tokenAddress: t.checks.tokenAddress, createdAt: t.checks.createdAt, card: t.checks.card })
+        .from(t.checks).where(isNotNull(t.checks.card)).orderBy(desc(t.checks.createdAt)).limit(limit);
+      return rows.map((r) => ({ id: r.id, inputText: r.inputText, tokenAddress: r.tokenAddress, createdAt: r.createdAt.toISOString(), counts: countVerdicts(r.card as Card | null) }));
     },
     async hit(bucket, ttlSec) {
       const exp = new Date(Date.now() + ttlSec * 1000);

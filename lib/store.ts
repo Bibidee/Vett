@@ -18,9 +18,18 @@ export interface Store {
   getCheck(id: string): Promise<(CheckRow & { evidence: EvidenceRow[] }) | null>;
   upsertReceipt(r: ReceiptRow): Promise<void>;
   getReceipt(checkId: string): Promise<ReceiptRow | null>;
+  /** Most recent checks that have verdicts (for the public feed). */
+  listRecent(limit: number): Promise<RecentCheck[]>;
   /** Atomically increments and returns the new count for a bucket, creating it with a TTL. */
   hit(bucket: string, ttlSec: number): Promise<number>;
 }
+
+export interface RecentCheck { id: string; inputText: string; tokenAddress: string; createdAt: string; counts: { supported: number; contradicted: number; cant_verify: number } }
+export const countVerdicts = (card: Card | null) => {
+  const c = { supported: 0, contradicted: 0, cant_verify: 0 };
+  for (const x of card?.claims ?? []) c[x.verdict]++;
+  return c;
+};
 
 export class MemoryStore implements Store {
   checks = new Map<string, CheckRow & { evidence: EvidenceRow[] }>();
@@ -35,6 +44,10 @@ export class MemoryStore implements Store {
   async getCheck(id: string) { return this.checks.get(id) ?? null; }
   async upsertReceipt(r: ReceiptRow) { this.receipts.set(r.checkId, r); }
   async getReceipt(id: string) { return this.receipts.get(id) ?? null; }
+  async listRecent(limit: number) {
+    return [...this.checks.values()].filter((c) => c.card).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit)
+      .map((c) => ({ id: c.id, inputText: c.inputText, tokenAddress: c.tokenAddress, createdAt: c.createdAt, counts: countVerdicts(c.card) }));
+  }
   async hit(bucket: string, ttlSec: number) {
     const now = Date.now(); const b = this.buckets.get(bucket);
     if (!b || b.exp < now) { this.buckets.set(bucket, { count: 1, exp: now + ttlSec * 1000 }); return 1; }

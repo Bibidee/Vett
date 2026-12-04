@@ -31,21 +31,25 @@ export function HomeForm() {
     } catch { setBanner("Network error. Please try again."); } finally { setBusy(false); }
   }
   return (
-    <form onSubmit={submit} aria-describedby="status">
-      <label htmlFor="text">Promotion text</label>
-      <textarea id="text" value={text} onChange={(e) => setText(e.target.value)} aria-invalid={textBad} placeholder="Paste the promotion, e.g. “LP burned, dev holds 0%, 5k holders, renounced”" />
-      <div className="small">{text.length} / 4,000</div>
-      {textBad && <div className="err">Text is too long (max 4,000 characters).</div>}
-      <label htmlFor="addr">Token address <span className="small">(optional if it appears in the text)</span></label>
-      <input id="addr" type="text" value={addr} onChange={(e) => setAddr(e.target.value)} className="mono" spellCheck={false} autoComplete="off" aria-invalid={addrBad} />
-      {addrBad && <div className="err">That doesn’t look like a Solana address.</div>}
-      {err && <div className="err" role="alert">{err}</div>}
-      <div id="status" aria-live="polite">{banner && <div className="banner" role="alert">{banner}</div>}</div>
-      <div className="actions">
-        <button className="primary" type="submit" disabled={busy || text.trim().length < 20 || textBad || addrBad}>{busy ? "Checking…" : "Check"}</button>
-        <button type="button" onClick={() => { setText(SAMPLE_TEXT); setAddr(SAMPLE_TOKEN); }}>Try a sample</button>
+    <form onSubmit={submit} noValidate>
+      <div className="field">
+        <label htmlFor="text">Promotion text</label>
+        <textarea id="text" value={text} onChange={(e) => setText(e.target.value)} aria-invalid={textBad} aria-describedby="text-meta" placeholder="Paste the promo, e.g. “LP burned, dev holds 0%, 5k holders, renounced”" />
+        <div className="field-meta" id="text-meta"><span>Min 20 characters</span><span>{text.length.toLocaleString()} / 4,000</span></div>
+        {textBad && <div className="err">Text is too long (max 4,000 characters).</div>}
       </div>
-      <p className="small">The sample text is illustrative; the token address is a real Solana token. Results are the live data at the moment you check.</p>
+      <div className="field">
+        <label htmlFor="addr">Token address <span className="small" style={{ fontWeight: 400 }}>· optional if it’s in the text</span></label>
+        <input id="addr" type="text" value={addr} onChange={(e) => setAddr(e.target.value)} className="mono" spellCheck={false} autoComplete="off" aria-invalid={addrBad} placeholder="e.g. DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" />
+        {addrBad && <div className="err">That doesn’t look like a Solana address.</div>}
+      </div>
+      {err && <div className="err" role="alert">{err}</div>}
+      <div aria-live="polite">{banner && <div className="banner" role="alert">{banner}</div>}</div>
+      <div className="actions">
+        <button className="btn primary" type="submit" disabled={busy || text.trim().length < 20 || textBad || addrBad}>{busy ? "Checking…" : "Check the claims →"}</button>
+        <button className="btn" type="button" onClick={() => { setText(SAMPLE_TEXT); setAddr(SAMPLE_TOKEN); }}>Try a sample</button>
+      </div>
+      <p className="small" style={{ marginBottom: 0 }}>The sample text is illustrative; the token is real and the data is live.</p>
     </form>
   );
 }

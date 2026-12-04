@@ -10,8 +10,14 @@ import { sendMemo } from "./receipt";
 import type { CheckDeps } from "./check";
 import type { Store } from "./store";
 
-let _store: Store | null = null;
-export const store = (): Store => (_store ??= pgStore(env.databaseUrl));
+import { MemoryStore } from "./store";
+const g = globalThis as unknown as { __vettStore?: Store };
+/** Postgres in every deployment. Local dev without DATABASE_URL gets an in-memory store (never in production). */
+export const store = (): Store => {
+  if (g.__vettStore) return g.__vettStore;
+  if (!env.databaseUrl && process.env.NODE_ENV !== "production") return (g.__vettStore = new MemoryStore());
+  return (g.__vettStore = pgStore(env.databaseUrl));
+};
 
 export function deps(): CheckDeps {
   return {
