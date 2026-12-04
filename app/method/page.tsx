@@ -14,7 +14,7 @@ export default function Method() {
   return (
     <>
       <h1>Method</h1>
-      <p>Vett checks the factual claims in a token promotion against onchain data. <strong>Claims are pulled out of the text by fixed patterns</strong> (or, where configured, a language model that only extracts and sees no data). Nothing that reads the text decides a verdict. Fixed, versioned rules (below) decide each verdict. Missing, stale or ambiguous data always gives Can’t verify, never Contradicted.</p>
+      <p>Vett checks the factual claims in a token promotion against onchain data. <strong>Claims are pulled out of the text by fixed patterns</strong> or by an OpenAI model that can only call one extraction tool and sees no data. The card shows which one ran. Nothing that reads the text decides a verdict. Fixed, versioned rules (below) decide each verdict. Missing, stale or ambiguous data always gives Can’t verify, never Contradicted.</p>
       <h2>Rules v{env.rulesVersion}</h2>
       <table className="rules"><thead><tr><th>Rule</th><th>Supported if</th><th>Contradicted if</th></tr></thead><tbody>
         {RULES_TABLE.map((r) => <tr key={r.id}><td><strong>{r.id}</strong><br />{r.name}{r.id === "R-DEV" && (disabledTypes().has("dev_holding")

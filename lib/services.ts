@@ -3,6 +3,8 @@ import { env } from "./env";
 import { pgStore } from "./db/pg";
 import { extractClaims, makeClient } from "./extract";
 import { extractByPatterns } from "./extract/patterns";
+import { extractWithOpenAI } from "./extract/openai";
+import type { Claim } from "./types";
 import { collectEvidence } from "./evidence";
 import { sendMemo } from "./receipt";
 import type { CheckDeps } from "./check";
@@ -14,9 +16,23 @@ export const store = (): Store => (_store ??= pgStore(env.databaseUrl));
 export function deps(): CheckDeps {
   return {
     store: store(), rulesVersion: env.rulesVersion, network: env.network,
-    // No LLM key -> deterministic pattern extractor (free). With a key -> forced-tool LLM extraction.
-    extract: env.llmKey ? (text) => extractClaims(text, { client: makeClient(env.llmKey), model: env.llmModel }) : async (text) => extractByPatterns(text),
+    extract: (text) => extract(text),
     collect: (token) => collectEvidence(token, { cg: { key: env.cgKey, timeoutMs: 5000 }, rpcUrl: env.rpcUrl }),
     sendMemo: (memo) => sendMemo(memo, { rpcUrl: env.rpcUrl, secret: env.receiptKey }),
   };
+}
+
+/**
+ * OPENAI_API_KEY -> OpenAI; else LLM_API_KEY -> Anthropic; else patterns. If the LLM fails after its retry,
+ * the free pattern extractor is used, and the card's `extractor` field says so.
+ */
+async function extract(text: string): Promise<{ claims: Claim[]; extractor: string }> {
+  const llm = env.openaiKey
+    ? { name: `openai:${env.llmModel}`, run: () => extractWithOpenAI(text, { apiKey: env.openaiKey, model: env.llmModel }) }
+    : env.llmKey ? { name: `anthropic:${env.llmModel}`, run: () => extractClaims(text, { client: makeClient(env.llmKey), model: env.llmModel }) } : null;
+  if (llm) {
+    try { return { claims: await llm.run(), extractor: llm.name }; }
+    catch (e) { console.error(JSON.stringify({ stage: "extract", level: "warn", fallback: "patterns", err: e instanceof Error ? e.message : "unknown" })); }
+  }
+  return { claims: extractByPatterns(text), extractor: "patterns:v1" };
 }

@@ -7,13 +7,13 @@ export interface CardClaim {
   verdict: RuleResult["verdict"]; actual: RuleResult["actual"]; rule: string; reason: string; explanation: string; evidence: EvidenceRef[];
 }
 export interface Card {
-  v: 1; checkId: string; token: string; pool: string | null; dex: string | null; rulesVersion: string;
+  v: 1; checkId: string; token: string; pool: string | null; dex: string | null; rulesVersion: string; extractor: string;
   text: string; checkedAt: string; claims: CardClaim[];
 }
 
-export function buildCard(i: { checkId: string; token: string; pool: string | null; dex: string | null; rulesVersion: string; text: string; checkedAt: string; claims: Claim[]; results: RuleResult[] }): Card {
+export function buildCard(i: { checkId: string; token: string; pool: string | null; dex: string | null; rulesVersion: string; extractor: string; text: string; checkedAt: string; claims: Claim[]; results: RuleResult[] }): Card {
   return {
-    v: 1, checkId: i.checkId, token: i.token, pool: i.pool, dex: i.dex, rulesVersion: i.rulesVersion, text: i.text, checkedAt: i.checkedAt,
+    v: 1, checkId: i.checkId, token: i.token, pool: i.pool, dex: i.dex, rulesVersion: i.rulesVersion, extractor: i.extractor, text: i.text, checkedAt: i.checkedAt,
     claims: i.claims.map((c, n) => {
       const r = i.results[n];
       return { type: c.type, span: c.span, operator: c.operator, value: c.value, unit: c.unit, authority: c.authority,

@@ -32,7 +32,7 @@ function upstream(fail: number | null): typeof fetch {
 function deps(store: MemoryStore, fail: number | null, send = async () => "SIG"): CheckDeps {
   return {
     store, rulesVersion: "1.0.0", network: "devnet", log: () => {},
-    extract: async () => claims, sendMemo: send,
+    extract: async () => ({ claims, extractor: "test" }), sendMemo: send,
     collect: (t) => collectEvidence(t, { cg: { key: "k", fetcher: upstream(fail), retryDelayMs: 1, now: () => new Date("2026-12-03T12:00:00Z") }, rpcUrl: "https://solana.test", fetcher: upstream(fail) }),
   };
 }

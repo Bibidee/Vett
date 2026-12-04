@@ -7,7 +7,7 @@ import type { EvidenceRow, Store } from "./store";
 
 export interface CheckDeps {
   store: Store;
-  extract: (text: string) => Promise<Claim[]>;
+  extract: (text: string) => Promise<{ claims: Claim[]; extractor: string }>;
   collect: (token: string) => Promise<{ evidence: EvidenceSet; pool: string | null; dex: string | null }>;
   sendMemo: (memo: string) => Promise<string>;
   rulesVersion: string;
@@ -42,7 +42,7 @@ export async function runCheck(id: string, d: CheckDeps): Promise<void> {
     const [ex, ev] = await Promise.allSettled([d.extract(check.inputText), d.collect(check.tokenAddress)]);
     if (ex.status === "rejected") return fail("EXTRACTION_FAILED");
     if (ev.status === "rejected" && ev.reason instanceof UnsupportedToken) return fail("UNSUPPORTED_TOKEN");
-    const claims = ex.value;
+    const { claims, extractor } = ex.value;
     // A collector crash is treated as unavailable evidence: Can't verify, never Contradicted (INV-02).
     const dead = { state: "unavailable" as const, reason: "EVIDENCE_ERROR" };
     const col = ev.status === "fulfilled" ? ev.value : { evidence: { now: (d.now?.() ?? new Date()).toISOString(), noPool: false, info: dead, pool: dead, liq: dead, authority: dead } as EvidenceSet, pool: null, dex: null };
@@ -51,10 +51,10 @@ export async function runCheck(id: string, d: CheckDeps): Promise<void> {
     await d.store.saveEvidence(id, evidenceRows(col.evidence));
 
     const results: RuleResult[] = claims.map((c) => apply(c, col.evidence));
-    const card = buildCard({ checkId: id, token: check.tokenAddress, pool: col.pool, dex: col.dex, rulesVersion: d.rulesVersion, text: check.inputText, checkedAt: col.evidence.now, claims, results });
+    const card = buildCard({ checkId: id, token: check.tokenAddress, pool: col.pool, dex: col.dex, rulesVersion: d.rulesVersion, extractor, text: check.inputText, checkedAt: col.evidence.now, claims, results });
     const hash = hashCard(card);
     await d.store.saveRuled(id, claims, results, card, hash);
-    log({ stage: "ruled", checkId: id, claims: claims.length });
+    log({ stage: "ruled", checkId: id, claims: claims.length, extractor });
     await ensureReceipt(id, d, card, hash);
   } catch (e) {
     log({ stage: "error", checkId: id, err: e instanceof Error ? e.message : "unknown" });

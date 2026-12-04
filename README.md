@@ -5,7 +5,7 @@ Paste a Solana token promotion; get a per-claim verdict (Supported / Contradicte
 **Data by Coingecko API.** Point-in-time data, not investment advice.
 
 ## How it works
-1. Fixed patterns turn the text into typed claims (free, no model). Optionally, an LLM with one forced tool (`record_claims`) and no data does this instead when `LLM_API_KEY` is set. Spans must appear verbatim or the claim is dropped.
+1. Fixed patterns turn the text into typed claims (free, no model). When `OPENAI_API_KEY` is set, OpenAI `gpt-5.4-mini` does this instead with one forced strict tool (`record_claims`) and no data; if it fails, patterns are used. The card records which extractor ran. Spans must appear verbatim or the claim is dropped.
 2. Evidence comes from CoinGecko onchain and Solana RPC.
 3. Fixed versioned rules decide each verdict. Missing/stale data → Can't verify, never Contradicted.
 4. The card is canonicalised (RFC 8785), hashed (SHA-256) and written with the Memo program: `vett:v1:{checkId}:{hash}`. The card page's Verify button recomputes it in the browser.
