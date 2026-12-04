@@ -1,0 +1,5 @@
+# Vett research corpus (METHODOLOGY.md §B, amendment A2). One row per genuine PUBLIC promotion you saw yourself.
+# platform: telegram | x | discord | web | other. source_url: https link to the public post (t.me/s/<channel>/<n> or x.com/<user>/status/<n>).
+# published_at: ISO 8601 time of the post (optional but preferred). token_address: the Solana mint the post promotes.
+# text: the post text copied exactly (quote it; @handles are redacted on import). collector: your initials. Never invent or edit rows.
+platform,source_url,published_at,token_address,text,collector,notes

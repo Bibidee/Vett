@@ -1,0 +1,83 @@
+{
+  "note": "Finding 3 reproduction. Coingecko values as read at readAt; removal transactions confirmed on Solana mainnet RPC. On-chain data powered by Coingecko API.",
+  "pools": [
+    {
+      "pool": "H7YSSMLeyUjHQ77TArFt9RDksMMRDo9MwcsrvQPA7hTU",
+      "geckoterminal": "https://www.geckoterminal.com/solana/pools/H7YSSMLeyUjHQ77TArFt9RDksMMRDo9MwcsrvQPA7hTU",
+      "readAt": "2026-12-04T19:51:58.760Z",
+      "name": "Solve / SOL",
+      "dex": "pumpswap",
+      "baseToken": "DQp7BTxMSEXXfu1tWCWSVXJbXX44dnCT3zBUPL6JDsus",
+      "poolCreatedAt": "2026-12-03T02:04:57Z",
+      "reserveUsd": 9.45418762283997e-7,
+      "lockedLiquidityPct": 100,
+      "removalEvents": 1,
+      "moreEvents": false,
+      "removals": [
+        {
+          "txHash": "UUVD5KghimzWZ8utLzmFQzytqxRnMHSWz6nqpCd5N6mwk18oKUZkUZfGRgyKtKezBYS3o4YGZkEtG7kfCpLK6vm",
+          "solscan": "https://solscan.io/tx/UUVD5KghimzWZ8utLzmFQzytqxRnMHSWz6nqpCd5N6mwk18oKUZkUZfGRgyKtKezBYS3o4YGZkEtG7kfCpLK6vm",
+          "cgBlockTime": "2026-12-03T05:37:10Z",
+          "cgVolumeUsd": 206063.50959748126,
+          "cgFrom": "C7fQDjYt3X61NK9eAyCkVy8MTnB6N5adbifD4BCkTEWb",
+          "rpcFound": true,
+          "rpcSuccess": true,
+          "rpcBlockTime": "2026-12-03T05:37:10.000Z",
+          "rpcSlot": 476856095
+        }
+      ]
+    },
+    {
+      "pool": "9FQtFpHUzz3jqr6fRax3zkLUmBPcwM3C3fFSCheFxKyA",
+      "geckoterminal": "https://www.geckoterminal.com/solana/pools/9FQtFpHUzz3jqr6fRax3zkLUmBPcwM3C3fFSCheFxKyA",
+      "readAt": "2026-12-04T19:52:10.160Z",
+      "name": "Qern / SOL",
+      "dex": "pumpswap",
+      "baseToken": "6w1ocgzqwa862dmjE4bW3BwMM62QbhUxqayg8weVjkUD",
+      "poolCreatedAt": "2026-12-03T01:15:46Z",
+      "reserveUsd": 0.0063,
+      "lockedLiquidityPct": 100,
+      "removalEvents": 1,
+      "moreEvents": false,
+      "removals": [
+        {
+          "txHash": "2F2bdLZF6779uiwcWEeaiWMSK1rR8XaidgbfkaV9WpRQocWJWLWfudeFMR2XKh2krXeX3eDDa4iemvj39VNyDBU5",
+          "solscan": "https://solscan.io/tx/2F2bdLZF6779uiwcWEeaiWMSK1rR8XaidgbfkaV9WpRQocWJWLWfudeFMR2XKh2krXeX3eDDa4iemvj39VNyDBU5",
+          "cgBlockTime": "2026-12-03T06:33:24Z",
+          "cgVolumeUsd": 128899.32428911021,
+          "cgFrom": "FG8PxvFafNZ6bQGVV2sVS1FT8LZefR9Znm6xBdbyeMgb",
+          "rpcFound": true,
+          "rpcSuccess": true,
+          "rpcBlockTime": "2026-12-03T06:33:24.000Z",
+          "rpcSlot": 476871790
+        }
+      ]
+    },
+    {
+      "pool": "2SMJZiayW7Lcg8EhGXLPoZNsxX54FecPoc372647bwnD",
+      "geckoterminal": "https://www.geckoterminal.com/solana/pools/2SMJZiayW7Lcg8EhGXLPoZNsxX54FecPoc372647bwnD",
+      "readAt": "2026-12-04T19:52:13.256Z",
+      "name": "Buffett / SOL",
+      "dex": "pumpswap",
+      "baseToken": "B31XHbSzdex5vTMC9AVNLBq8kjk5bPbPZAkgzUEz6Cf9",
+      "poolCreatedAt": "2026-12-03T01:13:15Z",
+      "reserveUsd": 0.000001073031714,
+      "lockedLiquidityPct": 100,
+      "removalEvents": 1,
+      "moreEvents": false,
+      "removals": [
+        {
+          "txHash": "2E5UUERCBB5K73XMKfXvSBDrdZdGyD4uya5i4J5t3WmZCwyM2x5o87uzQLyTRxTvuF4SNPn5NWNf7TPR72vNkvvo",
+          "solscan": "https://solscan.io/tx/2E5UUERCBB5K73XMKfXvSBDrdZdGyD4uya5i4J5t3WmZCwyM2x5o87uzQLyTRxTvuF4SNPn5NWNf7TPR72vNkvvo",
+          "cgBlockTime": "2026-12-03T06:33:22Z",
+          "cgVolumeUsd": 155690.00289579207,
+          "cgFrom": "7SXTGQ8V8LfLcvy95iGQTwzsESPvqpCWxrhqki6W2YCQ",
+          "rpcFound": true,
+          "rpcSuccess": true,
+          "rpcBlockTime": "2026-12-03T06:33:22.000Z",
+          "rpcSlot": 476871780
+        }
+      ]
+    }
+  ]
+}
