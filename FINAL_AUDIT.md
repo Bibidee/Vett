@@ -1,6 +1,6 @@
 # FINAL_AUDIT — 4 Dec 2026
 
-Baseline `a6d85b5` → this report. Production: https://vett-orcin.vercel.app (rules 2.0.0, receipts v2 on devnet). Every "Passed" below has a test or a reproducible live check; anything else is marked Partial or Blocked.
+Baseline `a6d85b5` → this report. Production: https://vett-orcin.vercel.app (rules 2.1.0, receipts v2 on devnet). Updated after the final validation pass (§14). Every "Passed" below has a test or a reproducible live check; anything else is marked Partial or Blocked.
 
 ## 1. Initial findings
 26 confirmed findings (AUDIT.md): 5 critical (A-01 claim-blind liquidity rule; A-02 lock read as burn; A-03 drained pools read 100% locked; A-04 lost negation; A-05 promises asserted), 11 high, 8 medium, 2 low.
@@ -15,6 +15,10 @@ Baseline `a6d85b5` → this report. Production: https://vett-orcin.vercel.app (r
 | Research protocol, attribution | `0c3ca32` | METHODOLOGY.md |
 | Research sweep 1 | `6e603e8` | RESEARCH.md, research/* |
 | E2E + CI, gitleaks | `7052381`, `7110f70` | tests/e2e, .github/workflows/ci.yml, .gitleaks.toml |
+| Validation: fail-closed verifier, R-LIQ-LOCK 2.1.0 exact scope | `4888f15` | lib/verify.ts, lib/rules/liq.ts, lib/evidence/index.ts, tests |
+| Validation: scoped gitleaks allowlist (gitleaks 8.30.0) | `03f752d` | .gitleaks.toml, .gitleaksignore, ci.yml |
+| Validation: corpus import + scoring pipeline (amendment A2), drained-pool reproduction | `bfe6af0`, `2d122a7` | lib/research.ts, scripts/research/*, research/*, RESEARCH.md, DEMO.md |
+| Validation: axe-core accessibility fixes | `e51acc7` | app/globals.css, components/LedgerCharts.tsx, app/method/page.tsx |
 
 `git log --oneline a6d85b5..HEAD` lists every change.
 
@@ -22,12 +26,13 @@ Baseline `a6d85b5` → this report. Production: https://vett-orcin.vercel.app (r
 | Command | Result |
 |---|---|
 | `npx tsc --noEmit` | 0 errors |
-| `npx vitest run` | **158 passed** (17 files; Postgres via PGlite) |
+| `npx vitest run` | **170 passed** (Postgres via PGlite; incl. fail-closed verifier, exact-scope lock rule, golden 2.1.0, corpus import/scoring) |
 | `npx playwright test --trace off` | **12 passed** (desktop + mobile) |
 | `npm run build` | ok |
 | `npm audit --omit=dev --audit-level=high` | pass (6 moderate transitive, 0 high/critical) |
-| gitleaks 8.24.3, all 35 commits | no leaks |
-| GitHub Actions on `7110f70` | gitleaks ✓, typecheck ✓, tests ✓, build ✓, audit ✓, e2e ✓ |
+| gitleaks 8.30.0 with the scoped allowlist, full history | no leaks |
+| GitHub Actions on `2d122a7` | gitleaks ✓, test job (typecheck, unit, build, audit, e2e) ✓ |
+| `node scripts/a11y-axe.cjs <prod> out.json` (axe-core 4.14.1, WCAG 2.0–2.2 A/AA tags, 5 pages × desktop + mobile) | before fix: 7 violations on 21 nodes (contrast, one unfocusable scroll region); after `e51acc7`: **0** (validation/axe-2026-12-04*.json) |
 
 ## 4. Live deployment verification
 - Migrations 1 and 2 applied to production Neon (build log 4 Dec).
@@ -35,14 +40,17 @@ Baseline `a6d85b5` → this report. Production: https://vett-orcin.vercel.app (r
 - Drained pool (`DQp7BT…`): "LP locked" / "100% locked" → Can't verify (POOL_EMPTY_OR_UNKNOWN); "no LP removed" → Contradicted by a real $206k removal.
 - Timing (4 checks): verdicts 2.0–4.6 s (median 2.9 s); receipt finalized 4.1–6.2 s.
 - Telegram webhook: bad secret → 401.
+- Drained-pool reproduction (Finding 3): three removals read from Coingecko and confirmed on mainnet RPC (finalized, `meta.err = null`), research/drained-pools-2026-12-04.json; demo card `01M91A4BK1E052G4WBH3CCFEY5` and its rules-2.1.0 re-check `01M91AHX976YQP6Z4ENYVV5HVZ` give the same verdicts.
+- Token-2022: live `getAccountInfo` on PYUSD (`2b1kV6Dk…GXo`) parses as program token-2022 with its extensions and both authorities "set"; BONK parses as spl-token with both authorities null.
 
 ## 5. Receipt verification links
 - v2: `node scripts/verify-receipt.mjs 01M914DSB8S5G6DQPJFM37J4KH` → 12/12 PASS, FINALIZED · https://solscan.io/tx/44fJZFaW4xaaCKfX7Y6xSjwLQJcFrsPNeRqXhvyyFquCzgy3fqLHRtQBK3JQpwVxX4ynF2pX3qqS1RNMgZZXvUCW?cluster=devnet
 - v1 (backward compatibility): `01M90QV41MJSZSJRRWD9W2XQ8V` → 11/11 PASS, FINALIZED · https://solscan.io/tx/5RtrCqZjHne4HzADhX3SNXi9yVnRUxhw9bc6s43gnzrUAxJ9DgNLCnNa7nNW3YrvWmGDiFDF5fuiUGvsq4r36Xa7?cluster=devnet
-- **Mainnet: none yet** (blocked: wallet unfunded, OWNER_ACTIONS #1). No devnet receipt is described as mainnet anywhere.
+- Drained-pool demo: `node scripts/verify-receipt.mjs 01M91A4BK1E052G4WBH3CCFEY5` → FINALIZED (devnet tx 5XYJLHPr…T1LV).
+- **Mainnet: none yet** (blocked: signer CaHWV4Jw… holds 0 SOL on mainnet-beta, read 4 Dec 2026 20:10 UTC; OWNER_ACTIONS #1). No devnet receipt is described as mainnet anywhere.
 
 ## 6. Research dataset and results
-Protocol pre-registered (`0c3ca32`). Sweep 1: 394 tokens sampled; 212 descriptions; **0 eligible** (Finding 1, 95% CI 0–1.8%); screen audited, not changed (amendment A1). Social corpus, extraction P/R and verdict agreement: **not measured** (blocked on OWNER_ACTIONS #2–3). Findings 2–3 (coverage; drained-pool locked %) measured.
+Protocol pre-registered (`0c3ca32`). Sweep 1: 394 tokens sampled; 212 descriptions; **0 eligible** (Finding 1, 95% CI 0–1.8%); screen audited, not changed (amendment A1). Social corpus, extraction P/R and verdict agreement: **not measured** (blocked on OWNER_ACTIONS #2–3). Findings 2–3 (coverage; drained-pool locked %) measured; Finding 3 reproduced with RPC confirmation. The import (`scripts/research/import.ts`) and scoring (`scripts/research/score.ts`) pipeline is ready and tested on synthetic rows only (amendment A2); it has produced no research number.
 
 ## 7. API expenditure and performance
 Coingecko: 4–8 calls per check (8 only with ≥ 150 removal events); research sweep 419 + audit 212 calls; X1/X1b 228. Daily budgets: 500 checks, 1,000 LLM calls, 300 receipts. Receipt cost 0.000005 SOL each; ≤ 6 broadcasts per check.
@@ -64,15 +72,15 @@ OWNER_ACTIONS.md #1–#8.
 ## 11. Score against the 100-point rubric (evidence only)
 | Criterion | Max | Score | Why not full |
 |---|---|---|---|
-| Verification correctness | 25 | 19 | All P0 correctness work implemented and tested (adversarial, golden, schema drift, live drained-pool case), but no measured agreement on real promotions (X4/T-02) |
+| Verification correctness | 25 | 20 | All P0 correctness work implemented and tested; the 50%-share shortcut is gone (exact token-wide bounds or abstain); no measured agreement on real promotions (X4/T-02) |
 | Product differentiation | 15 | 10 | Claim-level checks, Claim History, provenance and Ledger shipped; no demonstrated independent usage yet |
 | Coingecko integration | 15 | 13 | Central to every rule; documented endpoints, budgets, attribution per guide; licence terms unconfirmed |
 | Original research and empirical validation | 15 | 5 | Pre-registered protocol, an honest null finding, coverage and drained-pool findings; no social corpus, no P/R, no agreement metrics |
 | Security and reliability | 10 | 9 | Comprehensive controls and tests; no external audit; moderate advisories |
 | Solana receipt integrity | 10 | 7 | v2 binding, strict 12-step verification, leased sending, real finalized receipts; mainnet blocked |
-| UI, UX, accessibility | 5 | 4 | Responsive, keyboard, reduced motion, labelled charts, E2E on mobile; no axe/WCAG audit run |
+| UI, UX, accessibility | 5 | 5 | axe-core: 0 automated WCAG A/AA violations on 5 pages × 2 viewports after fixes; E2E on mobile. Caveat: no manual screen-reader test and no independent usability test |
 | Documentation and presentation | 5 | 4 | Complete doc set; demo video not recorded |
-| **Total** | **100** | **71** | A 100/100 needs the blocked items: mainnet receipt, the social corpus with measured agreement, and independent users |
+| **Total** | **100** | **73** | A 100/100 needs the blocked items: mainnet receipt, the social corpus with measured agreement, and independent users |
 
 ## 12. Traceability matrix
 | Directive § | Requirement | Implementation | Acceptance test | Status |
@@ -88,14 +96,14 @@ OWNER_ACTIONS.md #1–#8.
 | 4.8 | Pagination completeness, pool scope | evidence/index.ts fetchRemovals, mainPoolShare | evidence.test collector | Passed |
 | 4.9 | Token identification | lib/input.ts, NOT_A_MINT | input.test, e2e, live | Passed |
 | 5 | Verdict transparency, rule registry | card fields, registry.ts | golden.test | Passed |
-| 6 | Receipt v2, strict verify, signer registry, states, script, v1 compat | card.ts, verify.ts, signers.ts, check.ts | verify.test, CLI on 2 real receipts | Partial: mainnet blocked |
+| 6 | Receipt v2, strict verify (fails closed), signer registry, states, script, v1 compat | card.ts, verify.ts, signers.ts, check.ts | verify.test (fail-closed cases), CLI on 3 real receipts | Partial: mainnet blocked (0 SOL) |
 | 7 | Leases, idempotency, no GET sends, Telegram dedupe, size caps, budgets, migrations | store-sql.ts, check.ts, routes, security.ts, migrations.ts | check.test concurrency, migrations.test, e2e 413 | Passed |
 | 8 | Promotion records, provenance, privacy, unlisted, disclosure | migration 2, store, HomeForm, telegram route | check.test unlisted exclusion, e2e | Partial: no self-service removal flow; terms unconfirmed |
 | 9 | Claim History, recheck, diff states | lib/history.ts, /p/[id], recheck API | history.test, e2e recheck | Passed (manual rechecks; no scheduled monitoring) |
 | 10 | Ledger dedupe, cohorts, filters, denominators, CI, export | lib/ledger.ts, /ledger, /api/ledger | ledger.test | Passed |
-| 11 | Original research (100–300 promotions, ≥ 50 annotated, agreement) | METHODOLOGY §B, scripts/research/frame.ts, RESEARCH.md | Finding 1 reproducible | Blocked (corpus) |
+| 11 | Original research (100–300 promotions, ≥ 50 annotated, agreement) | METHODOLOGY §B (A0–A2), scripts/research/{frame,import,score,drained}.ts, RESEARCH.md | Findings 1 and 3 reproducible; research.test (pipeline) | Blocked (corpus); pipeline ready |
 | 12 | Coingecko excellence, attribution | evidence/*, README table, attribution | — | Partial: terms page unread |
-| 13 | UX: token confirm, loading ≠ zero, a11y, responsive | HomeForm, CountUp, CardView | e2e desktop + mobile | Partial: no axe audit |
+| 13 | UX: token confirm, loading ≠ zero, a11y, responsive | HomeForm, CountUp, CardView | e2e desktop + mobile; axe 0 violations | Passed (automated); independent usability test blocked (owner) |
 | 14 | Telegram primary channel, threaded replies, ≥ 20 testers | telegram route | unit + 401 smoke | Blocked (real groups, testers) |
 | 15 | Comprehensive tests, CI | tests/*, ci.yml | CI green | Passed |
 | 16 | Documentation set | README, AUDIT, EXECUTION, VALIDATION, DECISIONS, PROGRESS, DEMO, ARCHITECTURE, METHODOLOGY, SECURITY, RESEARCH | — | Passed |
@@ -108,3 +116,16 @@ OWNER_ACTIONS.md #1–#8.
 - *"Can traffic make Vett spend unboundedly?"* No: budgets, per-IP limits, ≤ 6 broadcasts per check, no sends on GET.
 - *"Are founder tests inflating the Ledger?"* No: cohorts separate them, the default view labels them, and the research cohort is empty and says so.
 - *"Is the research inflated?"* No: the only corpus result is a null finding, published with its CI and screen audit.
+
+## 14. Final validation pass (4 Dec 2026)
+| # | Item | Result | Evidence |
+|---|---|---|---|
+| 1 | Verifier fails closed | Done. No transaction metadata → *unavailable*; `meta.err` set → *mismatch*; v2 card without seal → *mismatch*; commitment not confirmed/finalized or status error → *unavailable*. Never "verified" by default. | `4888f15`; tests/unit/verify.test.ts |
+| 2 | No token-wide lock inferred from one pool's share | Done. R-LIQ-LOCK 2.1.0 computes the exact interval [s·L, s·L + (1−s)·100] over all listed pools; decides only if the whole interval is on one side; abstains when the pool list may be incomplete (a full page of 20). | `4888f15`; rules.test, golden.test (2.1.0); METHODOLOGY A0 |
+| 3 | gitleaks allowlist scoped | Done. Requires both a Base58 32–44 char value and a fixture/research/docs/signer-registry path; app code scanned without exception (one fingerprinted public mint). | `03f752d`; CI gitleaks ✓ |
+| 4 | Partial/Blocked review | Done. Re-assessed every row; §11–12 updated. 13 (a11y) moved to Passed (automated). 6, 8, 12, 17 stay Partial; 11, 14 stay Blocked, each for an owner action. | this file |
+| 5 | CSV import workflow | Done. Template, validation, redaction, screening, split, dry run, submit, run log, scoring. | `bfe6af0`; research.test.ts; METHODOLOGY A2 |
+| 6 | Run research on the corpus | **Not done: no corpus has been provided.** No precision, recall or agreement number exists, and none is estimated. | RESEARCH.md "Evaluation status" |
+| 7 | Mainnet, Telegram groups, API terms, usability | **Blocked (owner):** mainnet signer 0 SOL; real-group test needs a group admin; the Coingecko API terms page sits behind a browser check (not bypassed); usability needs independent people. | OWNER_ACTIONS.md #1–#8 |
+| 8 | Drained-pool reproduction + demo | Done. RPC-confirmed, demo card and re-check, receipts finalized. | `2d122a7`; RESEARCH.md Finding 3; DEMO.md backup case |
+| 9 | FINAL_AUDIT updated with verifiable evidence | Done (this section, §3–6, §11–12). | — |

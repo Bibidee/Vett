@@ -1,0 +1,190 @@
+{
+  "axe": "4.14.1",
+  "base": "https://vett-bibidees-projects.vercel.app",
+  "at": "2026-12-04T20:11:07.266Z",
+  "results": [
+    {
+      "viewport": "desktop",
+      "path": "/",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1,
+          "msg": [
+            ".out > time :: Element has insufficient color contrast of 2.51 (foreground color: #7f91a4, background color: #2b5278, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ],
+          "sample": [
+            ".out > time"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ],
+      "passes": 29,
+      "incomplete": 2
+    },
+    {
+      "viewport": "desktop",
+      "path": "/c/01M91AHX976YQP6Z4ENYVV5HVZ",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 6,
+          "msg": [
+            ".kpi:nth-child(1) > span :: Element has insufficient color contrast of 4.22 (foreground color: #737882, background color: #101216, font size: 7.9pt (10.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+            ".up :: Element has insufficient color contrast of 4.22 (foreground color: #737882, background color: #101216, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            ".kpi:nth-child(2) > span :: Element has insufficient color contrast of 4.22 (foreground color: #737882, background color: #101216, font size: 7.9pt (10.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+            ".kpi:nth-child(3) > span :: Element has insufficient color contrast of 4.22 (foreground color: #737882, background color: #101216, font size: 7.9pt (10.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+            ".kpi:nth-child(4) > span :: Element has insufficient color contrast of 4.22 (foreground color: #737882, background color: #101216, font size: 7.9pt (10.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+            ".kpi:nth-child(5) > span :: Element has insufficient color contrast of 4.22 (foreground color: #737882, background color: #101216, font size: 7.9pt (10.5px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ],
+          "sample": [
+            ".kpi:nth-child(1) > span",
+            ".up",
+            ".kpi:nth-child(2) > span"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ],
+      "passes": 31,
+      "incomplete": 2
+    },
+    {
+      "viewport": "desktop",
+      "path": "/p/01M91A4BK1E052G4WBH3CCFEY5",
+      "violations": [],
+      "passes": 24,
+      "incomplete": 1
+    },
+    {
+      "viewport": "desktop",
+      "path": "/ledger",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 3,
+          "msg": [
+            ".vbar-row:nth-child(1) > .vbar[role=\"img\"] > span:nth-child(2) > em :: Element has insufficient color contrast of 2.75 (foreground color: #06120c, background color: #555a63, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1",
+            ".vbar-row:nth-child(6) > .vbar[role=\"img\"] > span > em :: Element has insufficient color contrast of 2.75 (foreground color: #06120c, background color: #555a63, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1",
+            ".vbar-row:nth-child(7) > .vbar[role=\"img\"] > span > em :: Element has insufficient color contrast of 2.75 (foreground color: #06120c, background color: #555a63, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ],
+          "sample": [
+            ".vbar-row:nth-child(1) > .vbar[role=\"img\"] > span:nth-child(2) > em",
+            ".vbar-row:nth-child(6) > .vbar[role=\"img\"] > span > em",
+            ".vbar-row:nth-child(7) > .vbar[role=\"img\"] > span > em"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ],
+      "passes": 26,
+      "incomplete": 2
+    },
+    {
+      "viewport": "desktop",
+      "path": "/method",
+      "violations": [],
+      "passes": 24,
+      "incomplete": 1
+    },
+    {
+      "viewport": "mobile",
+      "path": "/",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1,
+          "msg": [
+            ".out > time :: Element has insufficient color contrast of 2.51 (foreground color: #7f91a4, background color: #2b5278, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ],
+          "sample": [
+            ".out > time"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ],
+      "passes": 29,
+      "incomplete": 2
+    },
+    {
+      "viewport": "mobile",
+      "path": "/c/01M91AHX976YQP6Z4ENYVV5HVZ",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 6,
+          "msg": [
+            ".kpi:nth-child(1) > span :: Element has insufficient color contrast of 4.22 (foreground color: #737882, background color: #101216, font size: 7.9pt (10.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+            ".up :: Element has insufficient color contrast of 4.22 (foreground color: #737882, background color: #101216, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+            ".kpi:nth-child(2) > span :: Element has insufficient color contrast of 4.22 (foreground color: #737882, background color: #101216, font size: 7.9pt (10.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+            ".kpi:nth-child(3) > span :: Element has insufficient color contrast of 4.22 (foreground color: #737882, background color: #101216, font size: 7.9pt (10.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+            ".kpi:nth-child(4) > span :: Element has insufficient color contrast of 4.22 (foreground color: #737882, background color: #101216, font size: 7.9pt (10.5px), font weight: normal). Expected contrast ratio of 4.5:1",
+            ".kpi:nth-child(5) > span :: Element has insufficient color contrast of 4.22 (foreground color: #737882, background color: #101216, font size: 7.9pt (10.5px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ],
+          "sample": [
+            ".kpi:nth-child(1) > span",
+            ".up",
+            ".kpi:nth-child(2) > span"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ],
+      "passes": 31,
+      "incomplete": 2
+    },
+    {
+      "viewport": "mobile",
+      "path": "/p/01M91A4BK1E052G4WBH3CCFEY5",
+      "violations": [],
+      "passes": 24,
+      "incomplete": 1
+    },
+    {
+      "viewport": "mobile",
+      "path": "/ledger",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 3,
+          "msg": [
+            ".vbar-row:nth-child(1) > .vbar[role=\"img\"] > span:nth-child(2) > em :: Element has insufficient color contrast of 2.75 (foreground color: #06120c, background color: #555a63, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1",
+            ".vbar-row:nth-child(6) > .vbar[role=\"img\"] > span > em :: Element has insufficient color contrast of 2.75 (foreground color: #06120c, background color: #555a63, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1",
+            ".vbar-row:nth-child(7) > .vbar[role=\"img\"] > span > em :: Element has insufficient color contrast of 2.75 (foreground color: #06120c, background color: #555a63, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+          ],
+          "sample": [
+            ".vbar-row:nth-child(1) > .vbar[role=\"img\"] > span:nth-child(2) > em",
+            ".vbar-row:nth-child(6) > .vbar[role=\"img\"] > span > em",
+            ".vbar-row:nth-child(7) > .vbar[role=\"img\"] > span > em"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ],
+      "passes": 26,
+      "incomplete": 2
+    },
+    {
+      "viewport": "mobile",
+      "path": "/method",
+      "violations": [
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "nodes": 1,
+          "msg": [
+            ".sheet :: Element should have focusable content"
+          ],
+          "sample": [
+            ".sheet"
+          ],
+          "help": "Scrollable region must have keyboard access"
+        }
+      ],
+      "passes": 24,
+      "incomplete": 1
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "axe": "4.14.1",
+  "base": "https://vett-bibidees-projects.vercel.app",
+  "at": "2026-12-04T20:13:11.448Z",
+  "results": [
+    {
+      "viewport": "desktop",
+      "path": "/",
+      "violations": [],
+      "passes": 29,
+      "incomplete": 2
+    },
+    {
+      "viewport": "desktop",
+      "path": "/c/01M91AHX976YQP6Z4ENYVV5HVZ",
+      "violations": [],
+      "passes": 31,
+      "incomplete": 2
+    },
+    {
+      "viewport": "desktop",
+      "path": "/p/01M91A4BK1E052G4WBH3CCFEY5",
+      "violations": [],
+      "passes": 24,
+      "incomplete": 1
+    },
+    {
+      "viewport": "desktop",
+      "path": "/ledger",
+      "violations": [],
+      "passes": 26,
+      "incomplete": 2
+    },
+    {
+      "viewport": "desktop",
+      "path": "/method",
+      "violations": [],
+      "passes": 24,
+      "incomplete": 1
+    },
+    {
+      "viewport": "mobile",
+      "path": "/",
+      "violations": [],
+      "passes": 29,
+      "incomplete": 2
+    },
+    {
+      "viewport": "mobile",
+      "path": "/c/01M91AHX976YQP6Z4ENYVV5HVZ",
+      "violations": [],
+      "passes": 31,
+      "incomplete": 2
+    },
+    {
+      "viewport": "mobile",
+      "path": "/p/01M91A4BK1E052G4WBH3CCFEY5",
+      "violations": [],
+      "passes": 24,
+      "incomplete": 1
+    },
+    {
+      "viewport": "mobile",
+      "path": "/ledger",
+      "violations": [],
+      "passes": 26,
+      "incomplete": 2
+    },
+    {
+      "viewport": "mobile",
+      "path": "/method",
+      "violations": [],
+      "passes": 25,
+      "incomplete": 1
+    }
+  ]
+}
