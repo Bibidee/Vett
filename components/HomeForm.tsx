@@ -3,7 +3,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 const SAMPLE_TEXT = "$BONK is the community dog coin. LP burned, dev holds 0%, 100k+ holders, mint and freeze authority renounced. CEX listing next week!";
-const SAMPLE_TOKEN = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+const SAMPLE_TOKEN = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"; // gitleaks:allow (public BONK mint for the sample)
 const ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 export function HomeForm() {

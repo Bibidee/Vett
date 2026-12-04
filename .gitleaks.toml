@@ -2,10 +2,22 @@ title = "vett gitleaks"
 [extend]
 useDefault = true
 
-# Solana PUBLIC keys (mint, pool and wallet addresses) are public by definition and appear throughout tests, fixtures
-# and research data next to field names like "token". Allow only values that are exactly a 32-44 char Base58 string.
-# Secrets keep failing: Solana secret keys are 87-88 chars, API keys contain '-' or ':', the admin secret is 64 hex chars.
-[allowlist]
-description = "Solana public keys (32-44 char Base58) are not secrets"
+# Solana PUBLIC keys (mints, pools, wallets) appear in test fixtures, research data and docs next to field names like
+# "token", which trips generic-api-key. They are allowed ONLY when BOTH hold: the value is exactly a 32-44 char Base58
+# string (public-key shaped; Solana secret keys are 87-88 chars, API keys contain '-' or ':', the admin secret is 64 hex)
+# AND the file is a fixture, research/validation dataset, the public signer registry, or documentation.
+# A key-shaped string anywhere in application code (app/, components/, lib/ except signers.ts) is still reported.
+[[allowlists]]
+description = "Solana public keys in fixtures, research data, signer registry and docs"
+condition = "AND"
 regexTarget = "secret"
 regexes = ['''^[1-9A-HJ-NP-Za-km-z]{32,44}$''']
+paths = [
+  '''^tests/''',
+  '''^research/''',
+  '''^validation/''',
+  '''^scripts/(x1-coverage|x1b-dev-retest)\.mjs$''',
+  '''^scripts/research/''',
+  '''^lib/signers\.ts$''',
+  '''^[A-Z_]+\.md$''',
+]
