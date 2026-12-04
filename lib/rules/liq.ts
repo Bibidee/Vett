@@ -5,8 +5,6 @@ import { HOUR_MS, OPW, cant, compare, fmt, noPool, precheck, ref, result, unavai
 export const MIN_RESERVE_USD = 1_000;
 /** A removal this recent may not be reflected in the daily locked % yet. */
 export const RECENT_REMOVAL_MS = 48 * HOUR_MS;
-/** Token-wide claims are only judged from the main pool when it holds at least this share of listed liquidity. */
-export const MIN_MAIN_POOL_SHARE = 0.5;
 /** CoinGecko liquidity-event history starts here (docs: "Event history is available from May 2026 onwards"). */
 export const LIQ_HISTORY_FROM = "2026-05-01T00:00:00Z";
 
@@ -22,7 +20,12 @@ const LOCK_LIMITS = [
   "Locked % is Coingecko's daily figure for the main pool. It is a share of the LP that exists now, so it is not proof that LP tokens were burned.",
 ];
 
-/** R-LIQ-LOCK: "X% of LP locked" (or plain "LP locked" read as ≥ 95%), compared against the claim itself (A-01). */
+/**
+ * R-LIQ-LOCK: "X% of LP locked" (plain "LP locked" read as ≥ 95%), compared against the claim itself (A-01), at the
+ * TOKEN's scope. Only the main pool's lock is read, so token-wide locked liquidity (reserve-weighted over the pools
+ * Coingecko lists) is known only as an interval: lo = share × L (other pools 0% locked), hi = lo + (1 − share) × 100.
+ * A verdict needs the whole interval on one side of the claim; otherwise Can't verify. No share threshold is assumed.
+ */
 export function applyLiqLock(c: Claim, e: EvidenceSet): RuleResult {
   const ID = "R-LIQ-LOCK" as const;
   const pre = precheck(ID, c, e); if (pre) return pre;
@@ -30,24 +33,34 @@ export function applyLiqLock(c: Claim, e: EvidenceSet): RuleResult {
   const un = unavailable(ID, "pool", e.pool); if (un) return un;
   if (e.pool.state !== "ok") return cant(ID, "EVIDENCE_UNAVAILABLE", "Pool data unavailable.");
   const evidence = [...ref("pool", e.pool), ...ref("liquidity_events", e.liq)];
-  const { lockedLiquidityPct: L, reserveUsd, mainPoolShare } = e.pool.data;
+  const { lockedLiquidityPct: L, reserveUsd, mainPoolShare, listedPools, listedComplete } = e.pool.data;
   const r = removals(e);
-  const actual = { lockedLiquidityPct: L, reserveUsd, mainPoolSharePct: mainPoolShare === null || mainPoolShare === undefined ? null : Math.round(mainPoolShare * 1000) / 10, removeEvents: r?.count ?? null };
+  const share = mainPoolShare ?? null;
+  const lo = L !== null && share !== null ? share * L : null;
+  const hi = lo !== null && share !== null ? lo + (1 - share) * 100 : null;
+  const r2 = (x: number | null) => (x === null ? null : Math.round(x * 100) / 100);
+  const actual = { lockedLiquidityPct: L, reserveUsd, mainPoolSharePct: share === null ? null : Math.round(share * 1000) / 10, listedPools: listedPools ?? null, tokenWideLockedMinPct: r2(lo), tokenWideLockedMaxPct: r2(hi), removeEvents: r?.count ?? null };
   if (c.negated) return cant(ID, "AMBIGUOUS_CLAIM", "A denied lock claim is not checked.", evidence, actual);
   if (c.value === null || c.value < 0 || c.value > 100 || !c.operator) return cant(ID, "AMBIGUOUS_CLAIM", "The claim has no usable percentage.", evidence, actual);
   if (L === null) return cant(ID, "FIELD_MISSING", "Locked-liquidity data was not returned for this pool.", evidence, actual);
   if (reserveUsd === null || reserveUsd < MIN_RESERVE_USD)
     return cant(ID, "POOL_EMPTY_OR_UNKNOWN", `The main pool holds ${reserveUsd === null ? "an unknown amount" : `$${fmt(reserveUsd)}`} of liquidity, so a locked percentage says nothing about how much is locked.`, evidence, actual);
-  if (mainPoolShare !== null && mainPoolShare !== undefined && mainPoolShare < MIN_MAIN_POOL_SHARE)
-    return cant(ID, "SCOPE_MULTI_POOL", `The main pool holds only ${fmt(mainPoolShare * 100)}% of this token's listed liquidity, so one pool cannot stand for the token.`, evidence, actual);
+  if (listedComplete !== true || share === null || lo === null || hi === null)
+    return cant(ID, "SCOPE_UNKNOWN", "The token may have more pools than the data source returned, so token-wide locked liquidity cannot be bounded.", evidence, actual);
   if (r && r.latest !== null && Date.parse(e.now) - r.latest < RECENT_REMOVAL_MS)
     return cant(ID, "STALE_VS_RECENT_REMOVAL", "Liquidity was removed in the last 48 hours; the daily locked figure may not reflect it yet.", evidence, actual);
-  const tol = c.operator === "~" ? { pad: 2, gap: 10 } : c.operator === "=" ? { pad: 1, gap: 5 } : { pad: 0.5, gap: 5 };
-  const out = compare(L, c.operator, c.value, tol);
+  const t = c.operator === "~" ? { pad: 2, gap: 10 } : c.operator === "=" ? { pad: 1, gap: 5 } : { pad: 0.5, gap: 5 };
+  // Interval comparison: Supported only if both ends support; Contradicted only if both ends contradict.
+  const atLo = compare(lo, c.operator, c.value, t);
+  const atHi = compare(hi, c.operator, c.value, t);
+  const out = atLo === atHi ? atLo : "band";
   const claim = `claim: ${OPW[c.operator]} ${fmt(c.value)}%`;
-  const limitations = [...LOCK_LIMITS, ...(mainPoolShare !== null && mainPoolShare !== undefined && mainPoolShare < 0.999 ? [`Main pool only (${fmt(mainPoolShare * 100)}% of listed liquidity).`] : [])];
-  if (out === "band") return cant(ID, "BETWEEN_THRESHOLDS", `Data shows ${fmt(L)}% locked, inside the tolerance band of the claim (${claim}).`, evidence, actual, limitations);
-  return result(ID, { verdict: out, actual, reason: out === "supported" ? "OK" : "LOCKED_MISMATCH", explanation: `Data shows ${fmt(L)}% of the main pool's liquidity locked (${claim}).`, evidence, limitations });
+  const single = share >= 0.9995;
+  const scope = single ? `the only liquidity among ${listedPools} listed pool(s)` : `${listedPools} listed pools; the main pool holds ${fmt(share * 100)}% of the liquidity and is ${fmt(L)}% locked, the other pools' locks are not read`;
+  const limitations = [...LOCK_LIMITS, "Token-wide figure is reserve-weighted over the pools Coingecko lists; pools it does not index are not covered."];
+  const range = hi - lo < 0.01 ? `${fmt(lo)}%` : `between ${fmt(lo)}% and ${fmt(hi)}%`;
+  if (out === "band") return cant(ID, single ? "BETWEEN_THRESHOLDS" : "SCOPE_UNRESOLVED", `Token-wide locked liquidity is ${range} (${scope}), which does not settle the claim (${claim}).`, evidence, actual, limitations);
+  return result(ID, { verdict: out, actual, reason: out === "supported" ? "OK" : "LOCKED_MISMATCH", explanation: `Token-wide locked liquidity is ${range} (${scope}) (${claim}).`, evidence, limitations });
 }
 
 /** R-LIQ-BURN: burning cannot be confirmed from lock % or event data, so it is never decided (A-02). */

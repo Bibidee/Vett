@@ -2,7 +2,7 @@
 
 Two parts: how a single check is decided (§A, implemented in code), and how the research corpus is collected and evaluated (§B). §B was committed **before** any corpus item was collected; its git commit time is the pre-registration record. Changes after collection starts are appended as dated amendments, never edited in place.
 
-## A. How a check is decided (rules 2.0.0)
+## A. How a check is decided (rules 2.1.0)
 
 1. **Extraction.** OpenAI `gpt-5.4-mini` with one strict, forced tool (`record_claims`), or the deterministic pattern extractor if the model fails. The model sees only the promotion text. Every claim keeps its exact span and offsets.
 2. **Guard.** A deterministic analyser re-reads every span: modality (asserted / question / future / hypothetical / reported), negation, operator words, subject (developer wallet / team / insiders), other token addresses or tickers, and whether the claimed number is literally written. A model can make a claim *less* assertive but never more. Disagreement on negation, operator direction or value → `AMBIGUOUS_CLAIM`.
@@ -16,7 +16,7 @@ Two parts: how a single check is decided (§A, implemented in code), and how the
 
 | Rule | Supported | Contradicted | Abstains (Can't verify) |
 |---|---|---|---|
-| R-LIQ-LOCK | locked % meets the claim (≥: −0.5 pp; =: ±1 pp; ≈: ±2 pp) | ≥ 5 pp on the wrong side (≈: ≥ 10 pp) | reserve < $1,000; main pool < 50% of listed liquidity; a removal in the last 48 h; missing field |
+| R-LIQ-LOCK (2.1.0) | the whole token-wide interval [s·L, s·L + (1−s)·100] meets the claim (≥: −0.5 pp; =: ±1 pp; ≈: ±2 pp), where s = main pool's share of listed liquidity and L its locked % | the whole interval is ≥ 5 pp on the wrong side (≈: ≥ 10 pp) | interval straddles the claim; pool list possibly incomplete (a full page of 20); main reserve < $1,000; a removal in the last 48 h; missing field |
 | R-LIQ-BURN, -PERM, -DUR | never | never | always: not verifiable from the data |
 | R-LIQ-REM ("no LP removed") | 0 removals, complete pagination, pool created after May 2026 | any remove event | unsupported DEX; incomplete pages; pool older than event history |
 | R-DEV | within 0.5 pp of the bound | ≥ 2 pp on the wrong side | team/insider scope; missing fields |
@@ -68,4 +68,5 @@ RESEARCH.md reports actual numbers with denominators, Wilson 95% intervals (assu
 Excluded: non-Solana tokens, quote/stable tokens, descriptions that only restate the name. Limits: listing descriptions may be stale relative to the check time (publication time is unknown for listing text; checks state this); Coingecko holder data is beta; locked % is a daily, main-pool figure; the frame over-represents currently active tokens.
 
 ### Amendments
+- **A0 (4 Dec 2026, rules only, before any corpus item):** R-LIQ-LOCK 2.1.0 replaces the "main pool ≥ 50% of liquidity" shortcut with exact token-wide bounds (§A table). No corpus item existed when this changed.
 - **A1 (4 Dec 2026, after sweep 1).** Sweep 1 sampled 394 tokens: 182 had no or short descriptions, 212 had descriptions, **0 were eligible** (no claim candidate). A keyword audit of all 212 (`research/screen-audit.txt`) found 18 descriptions mentioning liquidity/holders/burn/tax, all descriptive (e.g. "deep liquidity across exchanges", supply-burn events), none a checkable onchain safety claim. The screen was not changed. Conclusion: listing descriptions are not a source of promotional safety claims, so §B1's collected cohort must come from social promotions (Telegram/X), which this build cannot collect lawfully or without logins. That collection is an owner action (OWNER_ACTIONS.md); its items enter as `collected_public` with platform and source URL, under the same §B3–B7 rules.

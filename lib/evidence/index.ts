@@ -69,7 +69,9 @@ export async function collectEvidence(token: string, d: EvidenceDeps): Promise<{
     cgGet(E.ohlcv(main.address), cg),
   ]);
   const poolSlot = slot(poolR, (b) => parsePool(b, token));
-  const pool = poolSlot.state === "ok" ? { ...poolSlot, data: { ...poolSlot.data, mainPoolShare: share } }
+  // Coingecko returns up to 20 pools per page: a full page means more pools may exist (scope unknown).
+  const listedComplete = poolsSlot.data.length < 20;
+  const pool = poolSlot.state === "ok" ? { ...poolSlot, data: { ...poolSlot.data, mainPoolShare: share, listedPools: mine.length, listedComplete, listedReserveUsd: total } }
     : poolR.status === 200 ? { ...poolSlot, reason: "POOL_IDENTITY_MISMATCH_OR_BAD_SHAPE" } : poolSlot;
   return {
     evidence: { now: nowFn().toISOString(), info, authority, noPool: false, pool, liq, chart: slot(chartR, parseOhlcv) },

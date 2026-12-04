@@ -67,6 +67,10 @@ export interface PoolData {
   createdAt?: string | null;
   /** Main pool reserve / sum of reserves across the token's listed pools (scope check for token-wide claims). */
   mainPoolShare?: number | null;
+  /** Number of pools Coingecko lists for the token, and whether that list is complete (fewer than one full page). */
+  listedPools?: number | null;
+  listedComplete?: boolean | null;
+  listedReserveUsd?: number | null;
   poolAddress?: string | null;
 }
 /** Price history for context only (never used by a rule): [unix seconds, close USD], oldest first. */

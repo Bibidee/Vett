@@ -7,7 +7,7 @@ export const REASONS: Record<string, string> = {
   BETWEEN_THRESHOLDS: "Between rule thresholds", STALE_OR_UNDATED: "Data too old to contradict", NO_REMOVAL_DATA: "Removals unchecked on this DEX",
   AMBIGUOUS_CLAIM: "Claim could not be read reliably", RULE_ERROR: "Rule error", TYPE_DISABLED: "Claim type switched off",
   NOT_ASSERTED: "Not a present-tense claim", OTHER_TOKEN: "About a different token", SCOPE_BROADER_THAN_EVIDENCE: "Broader than the data covers",
-  POOL_EMPTY_OR_UNKNOWN: "Pool is empty or unknown", SCOPE_MULTI_POOL: "Liquidity spread across pools", STALE_VS_RECENT_REMOVAL: "Recent removal not reflected yet",
+  POOL_EMPTY_OR_UNKNOWN: "Pool is empty or unknown", SCOPE_MULTI_POOL: "Liquidity spread across pools", SCOPE_UNKNOWN: "Pool list may be incomplete", SCOPE_UNRESOLVED: "Token-wide range straddles the claim", STALE_VS_RECENT_REMOVAL: "Recent removal not reflected yet",
   BURN_NOT_VERIFIABLE: "Burning not verifiable", PERMANENCE_NOT_VERIFIABLE: "Permanence not verifiable", LOCK_DURATION_UNAVAILABLE: "Lock duration not in data",
   UNSUPPORTED_DEX: "No event data for this DEX", EVIDENCE_INCOMPLETE: "Event history incomplete", HISTORY_BEFORE_COVERAGE: "Pool older than event history",
   AUTHORITY_UNKNOWN: "Authority field missing or malformed", OK: "Matches the claim", LOCKED_MISMATCH: "Locked % differs", HOLDING_MISMATCH: "Holding differs",
@@ -18,10 +18,10 @@ export const MODALITY: Record<string, string> = { question: "question", future: 
 export const LABEL: Record<string, string> = {
   developerHoldingPct: "Developer holds", developerAddress: "Developer wallet", holdersCount: "Holders", top10Pct: "Top 10 hold", lastUpdated: "Holder data updated",
   lockedLiquidityPct: "Liquidity locked", removeEvents: "Removal events", removedUsd: "Removed (USD)", removedSharePct: "Removed vs reserve",
-  mintAuthority: "Mint authority", freezeAuthority: "Freeze authority", reserveUsd: "Pool reserve (USD)", mainPoolSharePct: "Main pool share of liquidity",
+  mintAuthority: "Mint authority", freezeAuthority: "Freeze authority", reserveUsd: "Pool reserve (USD)", mainPoolSharePct: "Main pool share of liquidity", listedPools: "Pools listed", tokenWideLockedMinPct: "Token-wide locked (min)", tokenWideLockedMaxPct: "Token-wide locked (max)",
   historyComplete: "Event history complete", poolCreatedAt: "Pool created", tokenProgram: "Token program",
 };
-const PCT = new Set(["developerHoldingPct", "top10Pct", "lockedLiquidityPct", "removedSharePct", "mainPoolSharePct"]);
+const PCT = new Set(["developerHoldingPct", "top10Pct", "lockedLiquidityPct", "removedSharePct", "mainPoolSharePct", "tokenWideLockedMinPct", "tokenWideLockedMaxPct"]);
 export const fmtVal = (k: string, v: unknown) =>
   v === null || v === undefined ? "—" : typeof v === "number" ? `${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}${PCT.has(k) ? "%" : ""}` : String(v);
 

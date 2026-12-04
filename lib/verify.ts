@@ -55,7 +55,9 @@ export async function verifyReceipt(o: { checkId: string; card: unknown; signatu
   if (!step("expected network", genesis === GENESIS[o.network], `cluster genesis ${String(genesis)} ${genesis === GENESIS[o.network] ? "=" : "≠"} ${o.network}`)) return done("mismatch", { computedHash });
   if (!tx) { step("transaction found", false, "not found on this cluster (yet)"); return done("unavailable", { computedHash }); }
   step("transaction found", true, o.signature);
-  if (!step("transaction succeeded", tx.meta?.err === null || tx.meta?.err === undefined ? tx.meta !== undefined && tx.meta !== null : false, tx.meta?.err ? `failed: ${JSON.stringify(tx.meta.err)}` : "meta.err = null")) return done("mismatch", { computedHash });
+  // Fail closed: success must be positively established (meta present AND err exactly null).
+  if (!tx.meta) { step("transaction succeeded", false, "no transaction metadata returned; success cannot be established"); return done("unavailable", { computedHash }); }
+  if (!step("transaction succeeded", tx.meta.err === null, tx.meta.err === null ? "meta.err = null" : `failed or unknown: ${JSON.stringify(tx.meta.err ?? "err field missing")}`)) return done("mismatch", { computedHash });
 
   const ix = (tx.transaction?.message?.instructions ?? []).find((i) => i.programId === MEMO_PROGRAM);
   const memo = typeof ix?.parsed === "string" ? ix.parsed : null;
@@ -72,10 +74,18 @@ export async function verifyReceipt(o: { checkId: string; card: unknown; signatu
   const trusted = signer ? trustedSigner(signer, o.network, o.sealedAt ?? null) : null;
   const bound = (o.card as { seal?: { signer?: string; network?: string } })?.seal;
   if (!step("trusted signer", Boolean(trusted), signer ? `${signer} ${trusted ? `(registry: ${trusted.note})` : "is not in the signer registry for " + o.network}` : "no signer")) return done("mismatch", { computedHash, memo, signer });
-  if (bound && !step("signer bound in card", bound.signer === signer && bound.network === o.network, `card seal: ${bound.signer} on ${bound.network}`)) return done("mismatch", { computedHash, memo, signer });
+  if (cardV === 2) {
+    // v2 cards must carry the seal; a v2 card without one cannot be bound and never verifies.
+    if (!bound?.signer || !bound?.network) { step("signer bound in card", false, "v2 card has no seal (signer/network)"); return done("mismatch", { computedHash, memo, signer }); }
+    if (!step("signer bound in card", bound.signer === signer && bound.network === o.network, `card seal: ${bound.signer} on ${bound.network}`)) return done("mismatch", { computedHash, memo, signer });
+  } else {
+    step("signer bound in card", true, "legacy v1 card: no binding in this format; signer checked against the registry only");
+  }
 
-  const cs = st?.value?.[0]?.confirmationStatus ?? null;
-  const status: VerifyStatus = cs === "finalized" ? "finalized" : "confirmed";
-  step("commitment", cs === "finalized" || cs === "confirmed", cs ?? "unknown");
-  return { status, computedHash, memo, signer, steps };
+  // Fail closed: commitment must be reported as confirmed or finalized, with no error, by getSignatureStatuses.
+  const sv = st?.value?.[0] ?? null;
+  const cs = sv?.confirmationStatus ?? null;
+  const committed = (cs === "finalized" || cs === "confirmed") && (sv?.err === null || sv?.err === undefined);
+  if (!step("commitment", committed, sv ? `${cs ?? "no status"}${sv.err ? `, err ${JSON.stringify(sv.err)}` : ""}` : "signature status not returned")) return done("unavailable", { computedHash, memo, signer });
+  return { status: cs === "finalized" ? "finalized" : "confirmed", computedHash, memo, signer, steps };
 }

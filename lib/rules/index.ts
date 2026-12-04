@@ -38,7 +38,7 @@ export function apply(claim: Claim, evidence: EvidenceSet, disabled: Set<Claim["
 }
 
 export const RULES_TABLE = [
-  { id: "R-LIQ-LOCK", name: "“X% of LP locked” / “LP locked”", supported: "main-pool locked % meets the claim (≥: within 0.5 pp; =: ±1 pp; ≈: ±2 pp); plain “locked” is read as ≥ 95%", contradicted: "locked % is ≥ 5 pp on the wrong side (≈: ≥ 10 pp)", abstains: "pool reserve < $1,000 · main pool < 50% of listed liquidity · a removal in the last 48 h · missing field" },
+  { id: "R-LIQ-LOCK", name: "“X% of LP locked” / “LP locked”", supported: "the whole token-wide interval [share × L, share × L + (1 − share) × 100] meets the claim (≥: within 0.5 pp; =: ±1 pp; ≈: ±2 pp); plain “locked” is read as ≥ 95%", contradicted: "the whole interval is ≥ 5 pp on the wrong side (≈: ≥ 10 pp)", abstains: "interval straddles the claim · pool list possibly incomplete (20 returned) · main pool reserve < $1,000 · a removal in the last 48 h · missing field" },
   { id: "R-LIQ-BURN", name: "“LP burned”", supported: "never (not verifiable from available data)", contradicted: "never", abstains: "always, with lock % and removals shown as context" },
   { id: "R-LIQ-PERM / R-LIQ-DUR", name: "“Locked forever” / “locked N days”", supported: "never", contradicted: "never", abstains: "always: permanence and expiry are not in the data" },
   { id: "R-LIQ-REM", name: "“No LP removed”", supported: "0 removals with complete pagination over a pool created after May 2026", contradicted: "any remove event returned", abstains: "unsupported DEX · incomplete pages · pool older than event history" },

@@ -82,7 +82,7 @@ describe("T-07 failure injection: CoinGecko 429/500 -> Can't verify only", () =>
     expect(by.other.reason).toBe("OUT_OF_SCOPE");
     expect(c.card!.v).toBe(2);
     expect(c.card!.seal).toEqual({ network: "devnet", signer: SIGNER, memoVersion: "v2" });
-    expect(c.card!.manifest?.ruleset).toBe("2.0.0");
+    expect(c.card!.manifest?.ruleset).toBe("2.1.0");
     expect(c.card!.manifest?.evidence.map((e) => e.key)).toEqual(expect.arrayContaining(["info", "pool", "authority"]));
   });
 });

@@ -9,13 +9,13 @@ const SIGNER = "CaHWV4JwH9FagADmWDaAZYEhf8u6hwmYBsw6jgtwW55m";
 const card = { v: 2, checkId: ID, seal: { network: "devnet", signer: SIGNER, memoVersion: "v2" }, claims: [{ verdict: "supported" }] };
 const hash = createHash("sha256").update(canonicalize(card)!).digest("hex");
 
-function rpc(o: { genesis?: string; err?: unknown; memo?: string; program?: string; signer?: string; status?: string; missing?: boolean } = {}) {
+function rpc(o: { genesis?: string; err?: unknown; memo?: string; program?: string; signer?: string; status?: string | null; missing?: boolean; noMeta?: boolean; noStatus?: boolean; statusErr?: unknown } = {}) {
   return async (method: string) => {
     if (method === "getGenesisHash") return o.genesis ?? GENESIS.devnet;
-    if (method === "getSignatureStatuses") return { value: [{ confirmationStatus: o.status ?? "finalized", err: null }] };
+    if (method === "getSignatureStatuses") return { value: [o.noStatus ? null : { confirmationStatus: o.status === undefined ? "finalized" : o.status, err: o.statusErr ?? null }] };
     if (o.missing) return null;
     return {
-      meta: { err: o.err ?? null },
+      ...(o.noMeta ? {} : { meta: { err: o.err === undefined ? null : o.err } }),
       transaction: { message: {
         accountKeys: [{ pubkey: o.signer ?? SIGNER, signer: true }],
         instructions: [{ programId: o.program ?? MEMO_PROGRAM, parsed: o.memo ?? `vett:v2:${ID}:${hash}` }],
@@ -43,6 +43,18 @@ describe("strict receipt verification (A-15)", () => {
     const other = { ...card, seal: { ...card.seal, signer: "J3k4T9XHhhAGrZ64ukcya19FApC8jf8xaTWwYJfjTR4p" } };
     const h2 = createHash("sha256").update(canonicalize(other)!).digest("hex");
     const r = await verifyReceipt({ checkId: ID, card: other, signature: "S", network: "devnet", rpc: rpc({ memo: `vett:v2:${ID}:${h2}` }) });
+    expect(r.status).toBe("mismatch"); expect(r.steps.at(-1)!.name).toBe("signer bound in card");
+  });
+  it("fail closed: missing metadata → unavailable", async () => { expect((await v({ noMeta: true })).status).toBe("unavailable"); });
+  it("fail closed: commitment unknown / not returned / processed only / status error → unavailable", async () => {
+    expect((await v({ status: null })).status).toBe("unavailable");
+    expect((await v({ noStatus: true })).status).toBe("unavailable");
+    expect((await v({ status: "processed" })).status).toBe("unavailable");
+    expect((await v({ statusErr: { InstructionError: [0, "x"] } })).status).toBe("unavailable");
+  });
+  it("fail closed: v2 card without a seal never verifies", async () => {
+    const noSeal = { v: 2, checkId: ID, claims: [] }; const h = createHash("sha256").update(canonicalize(noSeal)!).digest("hex");
+    const r = await verifyReceipt({ checkId: ID, card: noSeal, signature: "S", network: "devnet", rpc: rpc({ memo: `vett:v2:${ID}:${h}` }) });
     expect(r.status).toBe("mismatch"); expect(r.steps.at(-1)!.name).toBe("signer bound in card");
   });
   it("v1 cards (no seal) still verify with a v1 memo", async () => {

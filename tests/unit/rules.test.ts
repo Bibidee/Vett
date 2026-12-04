@@ -7,7 +7,7 @@ const apply = (c: Claim, e: EvidenceSet) => applyRule(c, e, new Set());
 const NOW = "2026-12-04T12:00:00Z";
 const ok = <T,>(data: T, path = "/x") => ({ state: "ok" as const, data, path, httpStatus: 200, fetchedAt: NOW });
 const info = (p: Partial<InfoData> = {}): InfoData => ({ name: "Tok", symbol: "TOK", imageUrl: null, distribution: null, developerAddress: "Dev1", developerHoldingPct: 0, holdersCount: 1000, top10Pct: 20, holdersUpdatedAt: "2026-12-04T06:00:00Z", ...p });
-const pool = (p: Partial<PoolData> = {}): PoolData => ({ lockedLiquidityPct: 100, reserveUsd: 100000, dex: "pumpswap", mainPoolShare: 1, createdAt: "2026-11-01T00:00:00Z", ...p });
+const pool = (p: Partial<PoolData> = {}): PoolData => ({ lockedLiquidityPct: 100, reserveUsd: 100000, dex: "pumpswap", mainPoolShare: 1, listedPools: 1, listedComplete: true, createdAt: "2026-11-01T00:00:00Z", ...p });
 const auth = (p: Partial<AuthorityData> = {}): AuthorityData => ({ mint: null, freeze: null, mintState: { state: "null" }, freezeState: { state: "null" }, program: "spl-token", extensions: [], ...p });
 function ev(o: { info?: Partial<InfoData>; pool?: Partial<PoolData>; events?: LiqEvent[] | null; complete?: boolean; auth?: Partial<AuthorityData> } = {}): EvidenceSet {
   return {
@@ -41,7 +41,22 @@ describe("R-LIQ-LOCK: claim-specific (A-01)", () => {
   });
   it("removal in the last 48 h → Can't verify", () => { expect(apply(lock(">=", 95), ev({ events: [rm(5000, "2026-12-03T20:00:00Z")] })).reason).toBe("STALE_VS_RECENT_REMOVAL"); });
   it("older removal does not by itself contradict a present lock", () => { expect(v(lock(">=", 95), ev({ events: [rm(5000, "2026-11-01T00:00:00Z")] }))).toBe("supported"); });
-  it("main pool < 50% of liquidity → Can't verify", () => { expect(apply(lock(">=", 95), ev({ pool: { mainPoolShare: 0.4 } })).reason).toBe("SCOPE_MULTI_POOL"); });
+  it("exact scope, multi-pool: 60% share at 100% locked → interval [60,100] straddles ≥95 → Can't verify", () => {
+    expect(apply(lock(">=", 95), ev({ pool: { mainPoolShare: 0.6, listedPools: 3 } })).reason).toBe("SCOPE_UNRESOLVED");
+  });
+  it("exact scope, multi-pool: 60% share at 10% locked → interval [6,46] → '≥95 locked' Contradicted", () => {
+    const r = apply(lock(">=", 95), ev({ pool: { mainPoolShare: 0.6, lockedLiquidityPct: 10, listedPools: 3 } }));
+    expect(r.verdict).toBe("contradicted"); expect(r.actual).toMatchObject({ tokenWideLockedMinPct: 6, tokenWideLockedMaxPct: 46 });
+  });
+  it("exact scope, multi-pool: 99.6% share at 100% → interval [99.6,100] → '≥95' Supported", () => {
+    expect(v(lock(">=", 95), ev({ pool: { mainPoolShare: 0.996, listedPools: 2 } }))).toBe("supported");
+  });
+  it("a share ≥ 50% is NOT enough on its own: 80% share at 100% → [80,100] → '= 100%' Can't verify", () => {
+    expect(v(lock("=", 100), ev({ pool: { mainPoolShare: 0.8, listedPools: 2 } }))).toBe("cant_verify");
+  });
+  it("pool list possibly incomplete (full page) → SCOPE_UNKNOWN", () => {
+    expect(apply(lock(">=", 95), ev({ pool: { listedComplete: false, listedPools: 20 } })).reason).toBe("SCOPE_UNKNOWN");
+  });
   it("null locked → Can't verify; limitations always attached", () => {
     expect(v(lock(">=", 95), ev({ pool: { lockedLiquidityPct: null } }))).toBe("cant_verify");
     expect(apply(lock(">=", 95), ev()).limitations?.join(" ")).toMatch(/not proof that LP tokens were burned/);
