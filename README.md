@@ -1,8 +1,16 @@
 # Vett
 
-Paste a Solana token promotion; get a per-claim verdict (Supported / Contradicted / Can't verify) with evidence, and a SHA-256 receipt anchored on Solana. Built for *Long Tail: a CoinGecko API Hackathon on Solana* (Analytics, Data & Media).
+Paste a Solana token promotion and get a per-claim verdict (Supported / Contradicted / Can't verify) with evidence, and a SHA-256 receipt anchored on Solana. Built for *Long Tail: a CoinGecko API Hackathon on Solana* (Analytics, Data & Media).
 
 **Data by Coingecko API.** Point-in-time data, not investment advice.
+
+**Live:** https://vett-orcin.vercel.app · **Telegram:** [@VettCheckBot](https://t.me/VettCheckBot) · **Track:** Analytics, Data & Media
+
+| Home | Verdict card | Mobile |
+|---|---|---|
+| ![Home](docs/screenshots/home.png) | ![Card](docs/screenshots/card.png) | ![Mobile](docs/screenshots/card-mobile.png) |
+
+Screenshots show a real check of a real token on 4 Dec 2026 (live data; the receipt was still pending in that local run).
 
 ## How it works
 1. Fixed patterns turn the text into typed claims (free, no model). When `OPENAI_API_KEY` is set, OpenAI `gpt-5.4-mini` does this instead with one forced strict tool (`record_claims`) and no data; if it fails, patterns are used. The card records which extractor ran. Spans must appear verbatim or the claim is dropped.
@@ -21,7 +29,20 @@ npm test
 ```
 Preview deployments should use `SOLANA_NETWORK=devnet`; production `mainnet-beta`.
 
-## CoinGecko endpoints used (server-side, header `x-cg-pro-api-key`)
+## How Coingecko API is used
+Coingecko onchain data is the evidence for four of the five rules. Without it Vett would only be an authority checker.
+- **Token info** gives the developer address and holding %, holder count, top-10 share and holder update time (R-DEV, R-HOLD, R-TOP10).
+- **Top pools by token** picks the main pool (highest reserve) and refuses tokens that are the quote side of their pool.
+- **Pool by address** gives locked-liquidity % and reserve (R-LIQ).
+- **Liquidity events** (Analyst tier, PumpSwap and Meteora DAMM v2) give remove events, so "LP burned" can only be Supported when no removals came back.
+- Every value on a card shows its API path and read time. Calls are server-side only, with the key in a header. "Data by Coingecko API" appears on every screen and bot message.
+- Coverage was measured before building (`VALIDATION.md`, X1/X2/X1b).
+
+## How Solana is used
+- **Solana RPC `getAccountInfo`** (mainnet) is the authority for mint and freeze authority (R-AUTH).
+- **Receipts:** each card is canonicalised (RFC 8785), hashed (SHA-256) and written with the **SPL Memo program** as `vett:v1:{checkId}:{hash}`. The Verify button recomputes the hash in the browser and reads the memo back over public RPC. Currently on devnet; mainnet is a single env switch (`SOLANA_NETWORK`).
+
+### Endpoint list (server-side, header `x-cg-pro-api-key`)
 | Use | Path |
 |---|---|
 | Token info (dev, holders, distribution) | `/onchain/networks/solana/tokens/{addr}/info` |
