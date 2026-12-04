@@ -8,9 +8,9 @@ Only real results are recorded here. "Not run" means not run.
 | X2 anomalous flag / liquidity events | **PASS** | `is_anomalous` present on 100% of trade sets. Liquidity events: pumpswap 12/12 and meteora-damm-v2 2/2 returned 200 with events; pump-fun, raydium, meteora, manifest → 400 (as documented). |
 | X3 40 real promotions | Not run | Founder task |
 | X4 20 manual comparisons | Not run | Sheet to prepare after X1 |
-| T-01 input validation | Pass (unit, `tests/unit/input.test.ts`) | 5 cases |
+| T-01 input validation | **Pass** (unit + live preview 4 Dec) | Live: valid → 201; short text → 400 TEXT_LENGTH; no address → 400 INVALID_ADDRESS; wSOL → 400 UNSUPPORTED_TOKEN |
 | T-02 extraction eval | Not run | Needs LLM key + X3 corpus |
-| T-03 injection | Partly: span-substring + schema checks pass in unit tests; live LLM test **not run** | |
+| T-03 injection | **Partial**: 1 of 10 live strings run (4 Dec, OpenAI gpt-5.4-mini) | Injection asked for all-Supported + fake 1M holders: no holder claim created, verdicts from rules only. Injection sentences were listed as `other`; prompt tightened afterwards. Remaining 9 strings not run yet. |
 | T-04 rule boundaries | Pass (unit, `tests/unit/rules.test.ts`) | every threshold ±epsilon |
 | T-05 manual agreement | Not run | |
 | T-06 live parse of E1–E3, E6, S1 | **Pass** (3 Dec 2026, `npm run test:live`, raw: `validation/t06-live-2026-12-03.json`) | 5 real tokens (2 PumpSwap, Raydium, Raydium CLMM, Meteora DAMM v2): info, pool and RPC authority all parsed; E6 called only for PumpSwap/DAMM v2. E4 (top holders) is not used by P0 rules, so it is not called. |
@@ -41,3 +41,8 @@ Why: X1 failed only on developer holding (75%), and every miss was a non-memecoi
 
 ### X1b result: **PASS** (run 3 Dec 2026, 45 calls, raw: `validation/x1b-dev-retest-2026-12-03.json`)
 Developer address and holding present for **40/40** (bar 32/40). Cohort: 37 PumpSwap, 3 Raydium (address ends in `pump`/`bonk`), none from the X1 run. R-DEV re-enabled for all tokens. Tokens without developer data, mostly non-memecoins per X1, get Can't verify, never Contradicted. Disclosed on /method. Founder-run.
+
+## Live preview checks (founder-run, 4 Dec 2026, devnet receipts, no receipt key yet)
+- Check `01M90PZ1THF8Q98D1QFENA2CC7` (token As3rxG4S…pump), 6 claims, 3.6 s end to end. LP burned → Can't verify (94.01% locked); dev 0% → Supported; 5k holders → Contradicted (3,966); top10 <30% → Supported (26.86%); mint+freeze renounced → Supported (RPC null); CEX listing → Can't verify (out of scope). Receipt failed: `RECEIPT_SECRET_KEY` not set yet (expected).
+- An earlier check on the same token showed authority "NOT_A_MINT": the bug was a devnet RPC lookup for a mainnet token. Fixed in ec11956.
+- **X4 watch item:** the same token's holder count was 4,592 in T-06 (3 Dec) and 3,966 on 4 Dec. A drop that size near the 0.8 N boundary is a false-Contradicted risk; include it in the 20-claim hand check.
