@@ -1,7 +1,7 @@
 /* Vett · "The promo says. The chain shows."  A forensic lab after dark: one signal colour (lime), verdict stamps, evidence in mono. */
 :root {
   --bg: #07080a; --bg-2: #0b0d10; --panel: #101216; --panel-2: #15181d; --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.14);
-  --text: #eeede8; --mid: #a3a7af; --faint: #737882;
+  --text: #eeede8; --mid: #a3a7af; --faint: #80858f;
   --signal: #d4ff3a; --signal-ink: #0b0d10; --signal-dim: rgba(212,255,58,.14);
   --ok: #45d991; --ok-bg: rgba(69,217,145,.12); --bad: #ff6b5e; --bad-bg: rgba(255,107,94,.12); --cv: #a3a7af; --cv-bg: rgba(163,167,175,.12);
   --r-sm: 8px; --r-md: 12px; --r-lg: 20px;
@@ -142,7 +142,7 @@ input.mono { font: 14px/1.4 var(--mono); }
 .bubble { max-width: 92%; padding: 10px 12px 8px; border-radius: 14px; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bubble.in { background: #182533; border-bottom-left-radius: 4px; } .bubble.out { background: #2b5278; margin-left: auto; border-bottom-right-radius: 4px; }
 .bubble .q { border-left: 2px solid #6ab2f2; padding-left: 8px; color: #b7c6d5; font-size: 13px; margin-bottom: 6px; }
-.bubble time { display: block; text-align: right; font-size: 11px; color: #7f91a4; margin-top: 2px; }
+.bubble time { display: block; text-align: right; font-size: 11px; color: #c3d0dd; margin-top: 2px; }
 .tg-steps { margin: 0; padding: 0 0 0 18px; display: grid; gap: 8px; color: #c4c6cc; }
 .tg-steps code, .kbd { font: 13px/1 var(--mono); background: rgba(255,255,255,.07); border: 1px solid var(--line-2); padding: 3px 6px; border-radius: 5px; color: var(--text); }
 
@@ -289,7 +289,7 @@ input.mono { font: 14px/1.4 var(--mono); }
 .vbar span { position: relative; display: grid; place-items: center; min-width: 4px; transition: filter .2s; }
 .vbar span:first-child { border-radius: 4px 0 0 4px; } .vbar span:last-child { border-radius: 0 4px 4px 0; } .vbar span:only-child { border-radius: 4px; }
 .vbar span:hover { filter: brightness(1.15); }
-.vbar em { font: 600 11px/1 var(--mono); font-style: normal; color: #06120c; } .vbar span:nth-child(3) em { color: var(--text); }
+.vbar em { font: 600 11px/1 var(--mono); font-style: normal; color: #06120c; } .vbar span[data-k="cant_verify"] em { color: var(--text); }
 .tableview { margin-top: 18px; } .tableview summary { cursor: pointer; color: var(--mid); font-size: 14px; } .tableview table { margin-top: 10px; }
 table.rules { width: 100%; border-collapse: collapse; font-size: 14.5px; } table.rules th, table.rules td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--line); }
 table.rules thead th { font: 500 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); border-top: 0; }

@@ -22,7 +22,7 @@ export function VerdictBars({ rows }: { rows: Ledger["byType"] }) {
             <div className="vbar-label"><span>{r.label}</span><span className="mono small">n={r.n}</span></div>
             <div className="vbar" role="img" aria-label={`${r.label}: ${r.counts.supported} supported, ${r.counts.contradicted} contradicted, ${r.counts.cant_verify} can't verify`}>
               {V.map(([k, l, c]) => r.counts[k] > 0 && (
-                <span key={k} style={{ flexGrow: r.counts[k], background: c }} onMouseEnter={() => setTip(`${r.type}:${k}`)}>
+                <span key={k} data-k={k} style={{ flexGrow: r.counts[k], background: c }} onMouseEnter={() => setTip(`${r.type}:${k}`)}>
                   {r.counts[k] / r.n >= 0.16 && <em>{Math.round((r.counts[k] / r.n) * 100)}%</em>}
                   {tip === `${r.type}:${k}` && <i className="tip">{l}: {r.counts[k]} of {r.n}</i>}
                 </span>

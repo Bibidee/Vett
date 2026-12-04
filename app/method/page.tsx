@@ -18,7 +18,7 @@ export default function Method() {
       <h1 style={{ margin: "14px 0 18px" }}>How Vett <em>decides</em></h1>
       <p>Vett checks the factual claims in a token promotion against onchain data. <strong>Claims are pulled out of the text by fixed patterns</strong> or by an OpenAI model that can only call one extraction tool and sees no data. The card shows which one ran. Nothing that reads the text decides a verdict. Fixed, versioned rules (below) decide each verdict. Missing, stale or ambiguous data always gives Can’t verify, never Contradicted.</p>
       <h2>Rules v{env.rulesVersion}</h2>
-      <div className="sheet" style={{ overflowX: "auto" }}><table className="rules"><thead><tr><th>Rule</th><th>Supported if</th><th>Contradicted if</th><th>Can’t verify when</th></tr></thead><tbody>
+      <div className="sheet" style={{ overflowX: "auto" }} tabIndex={0} role="region" aria-label="Rules table (scrolls horizontally)"><table className="rules"><thead><tr><th>Rule</th><th>Supported if</th><th>Contradicted if</th><th>Can’t verify when</th></tr></thead><tbody>
         {RULES_TABLE.map((r) => <tr key={r.id}><td><strong>{r.id}</strong><br />{r.name}{r.id === "R-DEV" && (disabledTypes().has("dev_holding")
           ? <><br /><em>Currently switched off.</em></>
           : <><br /><em>Coverage: developer data came back for 75% of graduated Solana tokens in our first test (3 Dec 2026). All misses were tokenized stocks or stablecoins. A pre-registered retest on 40 launchpad memecoins found 40/40. Tokens without developer data get Can’t verify.</em></>)}</td><td>{r.supported}</td><td>{r.contradicted}</td><td>{r.abstains}</td></tr>)}
