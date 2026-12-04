@@ -24,8 +24,8 @@ export async function GET(req: Request) {
       for (const x of r.card.claims) if (!type || x.type === type)
         lines.push([r.checkId, r.promotionId, r.kind, r.sourceKind, r.card.token, r.card.checkedAt, r.card.rulesVersion, x.type, x.verdict, x.reason, x.span].map((v) => JSON.stringify(String(v ?? ""))).join(","));
     }
-    lines.push(`# Data by Coingecko API. Point-in-time data, not investment advice. Reposts are NOT collapsed in this row-level export; see the JSON for deduplicated totals.`);
+    lines.push(`# On-chain data powered by Coingecko API. Point-in-time data, not investment advice. Reposts are NOT collapsed in this row-level export; see the JSON for deduplicated totals.`);
     return new NextResponse(lines.join("\n"), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="vett-ledger-${cohort}.csv"` } });
   }
-  return NextResponse.json({ ...l, attribution: "Data by Coingecko API", method: "One unit = a promotion's first check; near-identical reposts count once; unlisted checks excluded. See /method and METHODOLOGY.md." }, { headers: { "cache-control": "public, max-age=60" } });
+  return NextResponse.json({ ...l, attribution: "On-chain data powered by Coingecko API", method: "One unit = a promotion's first check; near-identical reposts count once; unlisted checks excluded. See /method and METHODOLOGY.md." }, { headers: { "cache-control": "public, max-age=60" } });
 }

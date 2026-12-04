@@ -34,7 +34,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           </div>
         ))}
       </div>
-      <div style={{ display: "flex", marginTop: "auto", fontSize: 22, color: OG.mid }}>Data by Coingecko API · point-in-time data, not investment advice</div>
+      <div style={{ display: "flex", marginTop: "auto", fontSize: 22, color: OG.mid }}>On-chain data powered by Coingecko API · point-in-time data, not investment advice</div>
     </div>,
     { ...size, fonts: [{ name: "Serif", data: await ogFont(), style: "normal", weight: 400 }] },
   );

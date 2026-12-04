@@ -40,7 +40,7 @@ export function TokenSnapshot({ ctx, token, checkedAt }: { ctx: CardContext; tok
             </div>
           )}
         </div>
-        <p className="small" style={{ margin: 0 }}>Data by Coingecko API · snapshot from {ctx.sourcePaths.length} endpoints · context only, not used by any rule.</p>
+        <p className="small" style={{ margin: 0 }}>On-chain data powered by Coingecko API · snapshot from {ctx.sourcePaths.length} endpoints · context only, not used by any rule.</p>
       </div>
     </section>
   );

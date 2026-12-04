@@ -176,7 +176,7 @@ export function CardView({ initial, url }: { initial: PublicCheck; url: string }
         </div>
       )}
       {note && <p className="err" role="alert">{note}</p>}
-      <p className="small" style={{ marginTop: 20 }}>Data by Coingecko API · Point-in-time data, not investment advice. Verdicts describe data, never people.</p>
+      <p className="small" style={{ marginTop: 20 }}>On-chain data powered by Coingecko API · Point-in-time data, not investment advice. Verdicts describe data, never people.</p>
     </div>
   );
 }

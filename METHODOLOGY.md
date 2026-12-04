@@ -1,0 +1,71 @@
+# METHODOLOGY
+
+Two parts: how a single check is decided (§A, implemented in code), and how the research corpus is collected and evaluated (§B). §B was committed **before** any corpus item was collected; its git commit time is the pre-registration record. Changes after collection starts are appended as dated amendments, never edited in place.
+
+## A. How a check is decided (rules 2.0.0)
+
+1. **Extraction.** OpenAI `gpt-5.4-mini` with one strict, forced tool (`record_claims`), or the deterministic pattern extractor if the model fails. The model sees only the promotion text. Every claim keeps its exact span and offsets.
+2. **Guard.** A deterministic analyser re-reads every span: modality (asserted / question / future / hypothetical / reported), negation, operator words, subject (developer wallet / team / insiders), other token addresses or tickers, and whether the claimed number is literally written. A model can make a claim *less* assertive but never more. Disagreement on negation, operator direction or value → `AMBIGUOUS_CLAIM`.
+3. **Normalisation** (shown on every card next to the original words):
+   - counts: bare numbers are lower bounds ("5k holders" → ≥ 5,000);
+   - percentages: bare numbers are approximate ("dev holds 2%" → ≈ 2%);
+   - plain "LP locked" → locked ≥ 95% ("substantially all");
+   - "100% locked" → = 100% (±1 pp).
+4. **Evidence** (Coingecko onchain API + Solana mainnet RPC), each with path, HTTP status and read time. Strict parsing: invalid, negative, out-of-range or future-dated values are unavailable, never zero. The main pool must belong to the mint.
+5. **Rules** (`lib/rules`, versions bound in code, golden-tested). Tolerances are documented engineering margins for rounding and reporting granularity, **not** statistical confidence:
+
+| Rule | Supported | Contradicted | Abstains (Can't verify) |
+|---|---|---|---|
+| R-LIQ-LOCK | locked % meets the claim (≥: −0.5 pp; =: ±1 pp; ≈: ±2 pp) | ≥ 5 pp on the wrong side (≈: ≥ 10 pp) | reserve < $1,000; main pool < 50% of listed liquidity; a removal in the last 48 h; missing field |
+| R-LIQ-BURN, -PERM, -DUR | never | never | always: not verifiable from the data |
+| R-LIQ-REM ("no LP removed") | 0 removals, complete pagination, pool created after May 2026 | any remove event | unsupported DEX; incomplete pages; pool older than event history |
+| R-DEV | within 0.5 pp of the bound | ≥ 2 pp on the wrong side | team/insider scope; missing fields |
+| R-AUTH | valid mint account; field present and explicitly null (or set, for "not revoked") | the opposite | missing or malformed field; not a mint; RPC failure |
+| R-HOLD | meets the bound (≈: within 5%) | ≥ 20% on the wrong side | holder data undated, > 24 h old or future-dated (both directions) |
+| R-TOP10 | meets the bound (≈: ±2 pp) | ≥ 5 pp on the wrong side | same freshness rule |
+
+   Questions, promises, conditionals, reported claims and claims about other tokens are never decided (`NOT_ASSERTED`, `OTHER_TOKEN`).
+6. **Freshness and time.** Each evidence value carries its read time; holder data also carries Coingecko's update time and must be ≤ 24 h old for any verdict. Fields without an upstream update time (developer holding, locked %) are stated "as reported at the read time". A verdict describes the data at check time, not at the promotion's publication.
+7. **Receipt.** The card (v2: plus the expected signer, network and an evidence manifest) is canonicalised with RFC 8785, hashed with SHA-256 and written as `vett:v2:{checkId}:{hash}` with the SPL Memo program. Verification checks the cluster genesis hash, transaction success, Memo program id, memo format and id, the hash, the signer registry and the signer bound in the card, and commitment. A receipt proves integrity, not correctness of upstream data.
+
+## B. Research protocol: "The State of Solana Shilling"
+
+**Question.** How accurately are Solana long-tail tokens promoted, and which kinds of promotional claim can available onchain evidence verify?
+
+### B1. Source (collected cohort)
+Token self-descriptions published on token listings and returned by Coingecko's onchain `GET /onchain/networks/solana/tokens/{address}/info` (`description` field). These are public, promotional texts written for the token's listing (unvetted by Coingecko unless GT Verified), and they are attributable: each item links to its public GeckoTerminal token page. They are a different genre from Telegram/X shills; findings are reported as findings about **listing descriptions**, not about all promotion. Owner-collected Telegram/X promotions, if added, are a separate cohort (`collected_public`, platform recorded) and are reported separately.
+
+### B2. Sampling frame and period
+- Frame: base tokens of Solana pools returned by `new_pools` (pages 1–10), `trending_pools` (pages 1–5) and `pools?sort=h24_volume_usd_desc` (pages 1–10), read in that order. This is a convenience sample of currently visible tokens, not a random sample of all Solana tokens.
+- Period: collection runs from the commit date of this file until 12 Dec 2026, in one or more sweeps; each item records its collection time.
+- Every sampled token is recorded in the denominator log (`research/frame.jsonl`), including those without a description, so the share of listings that make checkable claims is itself reported.
+
+### B3. Eligibility
+A sampled token's description is **eligible** if:
+1. it is non-empty, at least 20 characters, and in English or mostly Latin script;
+2. the pattern extractor finds at least one non-`other` claim candidate (a pre-specified keyword screen: liquidity / LP, dev / team holding, mint / freeze / renounced, holders, top 10).
+
+The screen is applied blind to outcomes: no verdict, price or reputation is consulted before inclusion. Wrapped assets, stablecoins and the SOL/USDC/USDT quote tokens are excluded.
+
+### B4. Duplicates
+- One item per token address (first sighting kept).
+- Descriptions with the same normalised text for different tokens (template reuse) are kept as separate promotions but counted once in Ledger rates (normalised fingerprint), and the number of templates is reported.
+
+### B5. Verification protocol
+Each eligible item is submitted once through the production API as `source_kind = collected_public`, `platform = geckoterminal_listing`, `source_url = https://www.geckoterminal.com/solana/tokens/{address}`, with its collection time. Rechecks, if any, are reported separately (Claim History), never mixed into first-check rates.
+
+### B6. Annotation and evaluation
+- **Split:** items are assigned to *development* (used to inspect failures) or *held-out* (never inspected before scoring) by the parity of the first hex digit of SHA-256(token address): even → held-out. No rule or prompt change is tuned on held-out items; any rule change bumps the rule version and is re-scored on held-out.
+- **Extraction annotation:** for ≥ 50 held-out claims, the gold set lists each factual claim span, type, operator, value, negation and modality. Measured separately for the LLM and the pattern extractor: precision, recall, numeric/operator accuracy, modality accuracy, token-attribution accuracy.
+- **Verdict agreement (X4):** for ≥ 20 decided claims, the evidence is re-read by hand from the stored manifest and the public GeckoTerminal / Solscan pages, and the human verdict is compared with Vett's. Report agreement, false-Supported and false-Contradicted counts.
+- **Annotator disclosure:** the first annotation pass is done by the builder's AI assistant and is labelled as such. Independence requires a human reviewer on a subset (OWNER_ACTIONS.md); until then results are reported as *not independently reviewed*.
+- **Targets** (acceptance targets, not expected outcomes): extraction precision ≥ 95%, recall ≥ 90%; verdict agreement ≥ 95% on decided claims; zero false Contradicted in the adversarial suite.
+
+### B7. Reporting
+RESEARCH.md reports actual numbers with denominators, Wilson 95% intervals (assumptions stated), coverage (decided ÷ factual claims), contradiction rate among decided and among all factual claims, reasons for Can't verify, and failures. Can't verify is never counted as false. No generalisation beyond the sampling frame. Every finding links to the Ledger JSON/CSV and to individual cards.
+
+### B8. Exclusions and limits
+Excluded: non-Solana tokens, quote/stable tokens, descriptions that only restate the name. Limits: listing descriptions may be stale relative to the check time (publication time is unknown for listing text; checks state this); Coingecko holder data is beta; locked % is a daily, main-pool figure; the frame over-represents currently active tokens.
+
+### Amendments
+_(none yet)_

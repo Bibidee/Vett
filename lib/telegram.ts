@@ -9,8 +9,8 @@ export function secretOk(got: string | null, want: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export const USAGE = "Reply to a promotion with /check, or send /check <token address> followed by the promotion text.\nData by Coingecko API";
-export const LIMIT_MSG = "Limit reached for this chat (10 checks per hour). Try again later.\nData by Coingecko API";
+export const USAGE = "Reply to a promotion with /check, or send /check <token address> followed by the promotion text.\nOn-chain data powered by Coingecko API";
+export const LIMIT_MSG = "Limit reached for this chat (10 checks per hour). Try again later.\nOn-chain data powered by Coingecko API";
 
 const ICON = { supported: "✓", contradicted: "×", cant_verify: "?" } as const;
 const WORD = { supported: "Supported", contradicted: "Contradicted", cant_verify: "Can’t verify" } as const;
@@ -24,7 +24,7 @@ export function renderCard(c: PublicCheck, baseUrl: string): string {
   const lines = [`Vett: ${c.claims.length} claim${c.claims.length === 1 ? "" : "s"} checked, ${bad} contradicted`, ""];
   for (const x of shown) lines.push(`${ICON[x.verdict]} ${WORD[x.verdict]} · ${x.span.slice(0, 60)} · ${brief(x)}`);
   if (c.claims.length > shown.length) lines.push(`+${c.claims.length - shown.length} more claims on the web`);
-  lines.push("", `${baseUrl}/c/${c.id}`, "Data by Coingecko API · Point-in-time data, not investment advice");
+  lines.push("", `${baseUrl}/c/${c.id}`, "On-chain data powered by Coingecko API · Point-in-time data, not investment advice");
   return lines.join("\n");
 }
 

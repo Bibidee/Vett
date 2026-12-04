@@ -81,7 +81,7 @@ export async function runCheck(id: string, d: CheckDeps): Promise<void> {
     const results: RuleResult[] = claims.map((c) => apply(c, col.evidence));
     const rows = evidenceRows(col.evidence);
     const seal = d.sender ? { network: d.network, signer: d.sender.signer, memoVersion: "v2" as const } : undefined;
-    const manifest = { ruleset: RULESET_VERSION, rules: { ...RULE_VERSIONS }, evidence: rows.map((r) => ({ key: r.key, path: r.path, fetchedAt: r.fetchedAt, httpStatus: r.httpStatus, ok: r.ok, data: r.extract })), note: "Fields as read from each source at fetchedAt. Data by Coingecko API; Solana RPC for authorities." };
+    const manifest = { ruleset: RULESET_VERSION, rules: { ...RULE_VERSIONS }, evidence: rows.map((r) => ({ key: r.key, path: r.path, fetchedAt: r.fetchedAt, httpStatus: r.httpStatus, ok: r.ok, data: r.extract })), note: "Fields as read from each source at fetchedAt. On-chain data powered by Coingecko API; Solana RPC for authorities." };
     const card = buildCard({ seal, manifest, context: contextFrom(col.evidence), checkId: id, token: check.tokenAddress, pool: col.pool, dex: col.dex, rulesVersion: d.rulesVersion, extractor, text: check.inputText, checkedAt: col.evidence.now, claims, results });
     const hash = hashCard(card);
     await d.store.saveRuled(id, claims, results, card, hash);

@@ -46,21 +46,21 @@ export async function POST(req: Request) {
       const cmd = parseCommand(m);
       if (!cmd) return void (await say(USAGE));
       const p = parseInput({ text: cmd.text, tokenAddress: cmd.token, confirmToken: Boolean(cmd.token), visibility: "unlisted", source: "telegram" });
-      if (!p.ok && p.error === "AMBIGUOUS_TOKEN") return void (await say(`This promotion names more than one address. Reply /check <address> with the token you mean:\n${p.candidates.join("\n")}\nData by Coingecko API`));
-      if (!p.ok || isQuoteToken(p.token)) return void (await say(p.ok ? "SOL and stablecoins can't be checked.\nData by Coingecko API" : USAGE));
+      if (!p.ok && p.error === "AMBIGUOUS_TOKEN") return void (await say(`This promotion names more than one address. Reply /check <address> with the token you mean:\n${p.candidates.join("\n")}\nOn-chain data powered by Coingecko API`));
+      if (!p.ok || isQuoteToken(p.token)) return void (await say(p.ok ? "SOL and stablecoins can't be checked.\nOn-chain data powered by Coingecko API" : USAGE));
       if (await limited(store(), `chat:${chat}`, TG_LIMIT)) return void (await say(LIMIT_MSG));
-      if (await overBudget(store(), "checks")) return void (await say("Vett has reached today's check budget. Please try again tomorrow.\nData by Coingecko API"));
-      const wait = await say("Checking the claims…\nData by Coingecko API");
+      if (await overBudget(store(), "checks")) return void (await say("Vett has reached today's check budget. Please try again tomorrow.\nOn-chain data powered by Coingecko API"));
+      const wait = await say("Checking the claims…\nOn-chain data powered by Coingecko API");
       const id = newCheckId();
       // Telegram messages are unlisted: never shown in the public feed, Ledger or exports (privacy, §8).
       await store().createCheck(id, { text: p.text, token: p.token, source: "telegram", sourceKind: "user_telegram", visibility: "unlisted", platform: "telegram" }, env.rulesVersion);
       await runCheck(id, deps());
       const c = await store().getCheck(id);
       const view = c ? publicCheck(c, await store().getReceipt(id), env.network) : null;
-      const out = view && view.claims.length ? renderCard(view, env.baseUrl) : `The check could not be completed${view?.errorCode ? ` (${view.errorCode})` : ""}.\n${env.baseUrl}/c/${id}\nData by Coingecko API`;
+      const out = view && view.claims.length ? renderCard(view, env.baseUrl) : `The check could not be completed${view?.errorCode ? ` (${view.errorCode})` : ""}.\n${env.baseUrl}/c/${id}\nOn-chain data powered by Coingecko API`;
       await bot.api.editMessageText(chat, wait.message_id, out, { link_preview_options: { is_disabled: true } });
     } catch {
-      await say("Something went wrong. Please try again.\nData by Coingecko API").catch(() => {});
+      await say("Something went wrong. Please try again.\nOn-chain data powered by Coingecko API").catch(() => {});
     }
   });
   return NextResponse.json({ ok: true });

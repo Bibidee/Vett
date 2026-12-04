@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!c || !c.claims.length) return { title: "Vett check" };
   const n = c.claims.length, bad = c.claims.filter((x) => x.verdict === "contradicted").length;
   const title = `${n} claim${n === 1 ? "" : "s"} checked: ${bad} contradicted`;
-  const description = "Checked with Vett against Coingecko onchain data and Solana. Data by Coingecko API · point-in-time data, not investment advice.";
+  const description = "Checked with Vett against Coingecko onchain data and Solana. On-chain data powered by Coingecko API · point-in-time data, not investment advice.";
   return { title, description, openGraph: { title, description }, twitter: { card: "summary_large_image", title, description } };
 }
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

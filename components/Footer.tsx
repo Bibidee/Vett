@@ -4,7 +4,7 @@ import { loadKeypair } from "@/lib/receipt";
 import { GITHUB_URL, TELEGRAM_URL, solscan } from "@/lib/present";
 import { Brand } from "./Brand";
 
-export const ATTRIBUTION = "Data by Coingecko API";
+export const ATTRIBUTION = "On-chain data powered by Coingecko API";
 function signer() { try { return env.receiptKey ? loadKeypair(env.receiptKey).publicKey.toBase58() : null; } catch { return null; } }
 
 export function Footer() {
@@ -15,7 +15,7 @@ export function Footer() {
         <div>
           <Brand />
           <p className="small" style={{ maxWidth: 340, marginTop: 14 }}>Checks the factual claims in Solana token promotions against Coingecko onchain data and Solana, with fixed rules and a receipt on Solana.</p>
-          <p style={{ margin: "14px 0 0" }}><a className="attr" href="https://www.coingecko.com/en/api">{ATTRIBUTION}</a></p>
+          <p style={{ margin: "14px 0 0" }}><a className="attr" href="https://www.coingecko.com/en/api?utm_source=vett&utm_medium=referral">{ATTRIBUTION}</a></p>
         </div>
         <div><h4>Product</h4><ul>
           <li><Link href="/#check">Run a check</Link></li><li><a href={TELEGRAM_URL}>Telegram bot</a></li><li><Link href="/#latest">Latest checks</Link></li><li><Link href="/ledger">Shill Ledger</Link></li><li><Link href="/method">Method & rules</Link></li>
@@ -26,7 +26,7 @@ export function Footer() {
           <li><a href={`${GITHUB_URL}/blob/main/VALIDATION.md`}>Validation log</a></li>
         </ul></div>
         <div><h4>Build</h4><ul>
-          <li><a href={GITHUB_URL}>Source on GitHub</a></li><li><a href="https://www.coingecko.com/en/api">Coingecko API</a></li><li><a href="https://superteam.fun/earn/hackathon/long-tail">Long Tail hackathon</a></li>
+          <li><a href={GITHUB_URL}>Source on GitHub</a></li><li><a href="https://www.coingecko.com/en/api?utm_source=vett&utm_medium=referral">Coingecko API</a></li><li><a href="https://superteam.fun/earn/hackathon/long-tail">Long Tail hackathon</a></li>
         </ul></div>
       </div>
       <div className="wordmark" aria-hidden>Vett</div>

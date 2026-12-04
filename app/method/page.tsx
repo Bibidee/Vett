@@ -49,7 +49,7 @@ export default function Method() {
         <li>Results are never reused: every check fetches fresh data. No security audit has been done.</li>
         <li>Rate limits: 20 checks per hour per IP on the web, 10 per hour per Telegram chat.</li>
       </ul>
-      <p>Data by Coingecko API · Point-in-time data, not investment advice.</p>
+      <p>On-chain data powered by Coingecko API · Point-in-time data, not investment advice.</p>
     </div>
   );
 }

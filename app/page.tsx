@@ -56,7 +56,7 @@ export default async function Home() {
     <>
       <section className="hero">
         <div>
-          <span className="hero-pill"><span className="live">Live</span> Long Tail hackathon · Data by Coingecko API</span>
+          <span className="hero-pill"><span className="live">Live</span> Long Tail hackathon · On-chain data powered by Coingecko API</span>
           <h1><span className="says">The promo says.</span>The chain <em>shows.</em></h1>
           <p className="lede">“LP burned, dev holds 0%, 5k holders, renounced.” Vett splits a Solana token promo into claims and checks each one against <b>live Coingecko onchain data</b> and <b>Solana</b>. Fixed rules return <b>Supported</b>, <b>Contradicted</b> or <b>Can’t verify</b>, and every result is sealed on Solana.</p>
           <div className="hero-ctas">

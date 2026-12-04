@@ -67,7 +67,7 @@ export default async function History({ params }: { params: Promise<{ id: string
           })}
         </ul>
       </section>
-      <p className="small" style={{ marginTop: 18 }}>Data by Coingecko API · Point-in-time data, not investment advice.</p>
+      <p className="small" style={{ marginTop: 18 }}>On-chain data powered by Coingecko API · Point-in-time data, not investment advice.</p>
     </div>
   );
 }
