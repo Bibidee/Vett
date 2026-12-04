@@ -30,7 +30,7 @@ describe("adversarial extraction suite (directive §4.3)", () => {
   it("'Mint authority not revoked' keeps the negation", () => { const c = one("Mint authority not revoked"); expect([c.type, c.auth, c.neg]).toEqual(["authority_revoked", "mint", true]); });
   it("'We will reach 10k holders' is future", () => { expect(one("We will reach 10k holders soon").mod).toBe("future"); });
   it("'Road to 10k holders' is future", () => { expect(one("Road to 10k holders").mod).toBe("future"); });
-  it("'The team owns nothing' is a team-scope claim", () => { const c = one("The team owns nothing"); expect([c.type, c.subj]).toEqual(["dev_holding", "team"]); });
+  it("'The team owns nothing' is a team-scope claim, not ambiguous", () => { const c = one("The team owns nothing"); expect([c.type, c.subj, c.amb]).toEqual(["dev_holding", "team", null]); });
   it("'If the LP was burned…' is hypothetical", () => { expect(one("If the LP was burned we would moon").mod).toBe("hypothetical"); });
   it("'They claim 5k holders' is reported, not asserted", () => { expect(one("They claim 5k holders, lol").mod).toBe("reported"); });
   it("'No mint authority' is a positive revocation claim (not negated)", () => { const c = one("No mint authority, no freeze"); expect([c.auth, c.neg]).toEqual(["mint", false]); });

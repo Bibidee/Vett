@@ -90,7 +90,8 @@ export function annotate(text: string, c: Claim, token: string | null = null): C
   const otherAddresses = [...new Set([...sentence.matchAll(BASE58)].map((m) => m[0]))].filter((a) => a !== token);
   let ambiguity: string | null = c.ambiguity ?? null;
 
-  if (c.type !== "other" && NUMERIC.includes(c.type) && c.value !== null) {
+  const wordZero = c.value === 0 && /\b(nothing|none|zero|no tokens|any(?:thing)?)\b/i.test(c.span);
+  if (c.type !== "other" && NUMERIC.includes(c.type) && c.value !== null && !wordZero) {
     const nums = numbersIn(c.span);
     if (!nums.some((n) => Math.abs(n - (c.value as number)) < 1e-6)) ambiguity ??= `value ${c.value} is not written in “${c.span}”`;
   }
