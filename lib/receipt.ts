@@ -5,6 +5,7 @@ export const MEMO_PROGRAM_ID = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqX
 
 export function loadKeypair(secret: string): Keypair {
   const t = secret.trim();
+  if (!t) throw new Error("RECEIPT_KEY_MISSING");
   return Keypair.fromSecretKey(t.startsWith("[") ? Uint8Array.from(JSON.parse(t)) : bs58.decode(t));
 }
 

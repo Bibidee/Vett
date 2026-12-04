@@ -17,7 +17,7 @@ export function deps(): CheckDeps {
   return {
     store: store(), rulesVersion: env.rulesVersion, network: env.network,
     extract: (text) => extract(text),
-    collect: (token) => collectEvidence(token, { cg: { key: env.cgKey, timeoutMs: 5000 }, rpcUrl: env.rpcUrl }),
+    collect: (token) => collectEvidence(token, { cg: { key: env.cgKey, timeoutMs: 5000 }, rpcUrl: env.dataRpcUrl }),
     sendMemo: (memo) => sendMemo(memo, { rpcUrl: env.rpcUrl, secret: env.receiptKey }),
   };
 }

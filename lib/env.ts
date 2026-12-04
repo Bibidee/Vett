@@ -7,6 +7,9 @@ export const env = {
   get llmModel() { return process.env.LLM_MODEL || (process.env.OPENAI_API_KEY ? "gpt-5.4-mini" : "claude-haiku-5-5"); },
   get databaseUrl() { return process.env.DATABASE_URL ?? ""; },
   get network() { return process.env.SOLANA_NETWORK || "mainnet-beta"; },
+  /** Token data (mint / freeze authority) always comes from mainnet, whatever network receipts use. */
+  get dataRpcUrl() { return process.env.SOLANA_DATA_RPC_URL || "https://api.mainnet-beta.solana.com"; },
+  /** RPC for writing receipts, following SOLANA_NETWORK. */
   get rpcUrl() { return process.env.SOLANA_RPC_URL || (this.network === "devnet" ? "https://api.devnet.solana.com" : "https://api.mainnet-beta.solana.com"); },
   get receiptKey() { return process.env.RECEIPT_SECRET_KEY ?? ""; },
   get tgToken() { return process.env.TELEGRAM_BOT_TOKEN ?? ""; },
