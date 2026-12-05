@@ -65,16 +65,31 @@ export function subjectOf(span: string, before: string): Subject | null {
 /** Every number written in the span, with k/m multipliers applied, so a claimed value can be checked against it. */
 export function numbersIn(span: string): number[] {
   const out: number[] = [];
-  for (const m of span.matchAll(/(\d{1,3}(?:[,]\d{3})+|\d+(?:\.\d+)?)\s*([kKmM](?![a-z]))?/g)) {
+  for (const m of span.matchAll(/(\d{1,3}(?:[,]\d{3})+|\d+(?:\.\d+)?)\s*(thousand|million|billion|[kKmMbB](?![a-z]))?/gi)) {
     const raw = m[1].includes(",") ? Number(m[1].replace(/,/g, "")) : Number(m[1]);
-    const mult = !m[2] ? 1 : /k/i.test(m[2]) ? 1e3 : 1e6;
+    const w = (m[2] ?? "").toLowerCase();
+    const mult = !w ? 1 : w === "k" || w === "thousand" ? 1e3 : w === "m" || w === "million" ? 1e6 : 1e9;
     if (Number.isFinite(raw)) out.push(Math.round(raw * mult * 1e6) / 1e6);
   }
   return out;
 }
 
+/** Ages written in the span, in hours ("2 hours", "3 days", "an hour", "a week"). */
+export function agesIn(span: string): number[] {
+  const U: Record<string, number> = { minute: 1 / 60, min: 1 / 60, hour: 1, hr: 1, day: 24, week: 168, month: 720, year: 8760 };
+  const out: number[] = [];
+  for (const m of span.matchAll(/(\d+(?:\.\d+)?|an?)\s*(minute|min|hour|hr|day|week|month|year)s?\b/gi)) {
+    const n = /^an?$/i.test(m[1]) ? 1 : Number(m[1]);
+    if (Number.isFinite(n)) out.push(Math.round(n * U[m[2].toLowerCase()] * 1e6) / 1e6);
+  }
+  return out;
+}
+
+/** Wording that points at some *other* token ("the other variant", "the original", "a copy"): never decided for this token. */
+const OTHER_TOKEN_WORDS = /\b(?:other|another|different|original|previous|older|sister|twin|clone|copy|fork|rival|competitor)\b[^.!?\n]{0,24}\b(?:variant|version|token|coin|one|copy|fork|ca|contract|project)\b|\bvariants?\b/i;
+
 /** Types whose value is a number that must literally appear in the span. */
-const NUMERIC: ClaimType[] = ["holder_count", "top10_share", "dev_holding", "liquidity_lock_duration"];
+const NUMERIC: ClaimType[] = ["holder_count", "top10_share", "dev_holding", "liquidity_lock_duration", "market_cap"];
 
 /**
  * Annotates a claim with what the surrounding words say, and flags it ambiguous when the extracted value is not
@@ -95,6 +110,8 @@ export function annotate(text: string, c: Claim, token: string | null = null): C
     const nums = numbersIn(c.span);
     if (!nums.some((n) => Math.abs(n - (c.value as number)) < 1e-6)) ambiguity ??= `value ${c.value} is not written in “${c.span}”`;
   }
+  if (c.type === "token_age" && c.value !== null && !agesIn(c.span).some((h) => Math.abs(h - (c.value as number)) < 1e-3)) ambiguity ??= `age ${c.value} h is not written in “${c.span}”`;
+  if (c.type !== "other" && OTHER_TOKEN_WORDS.test(sentence)) ambiguity ??= "the sentence may be about a different token (“other variant”, “original”, “copy”…)";
   const wordOp = operatorFrom(`${before.split(/\s+/).slice(-3).join(" ")} ${c.span}`);
   let operator = c.operator;
   if (wordOp && operator && wordOp !== operator && !(wordOp === "=" && operator === "~")) {

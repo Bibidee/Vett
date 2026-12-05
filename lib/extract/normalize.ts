@@ -1,6 +1,8 @@
 import type { Claim } from "../types";
 
 const pct = (v: number) => `${v}%`;
+const usdFmt = (n: number) => (n >= 1e9 ? `$${+(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${+(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${+(n / 1e3).toFixed(1)}k` : `$${n}`);
+const hoursFmt = (h: number) => (h < 1 ? `${Math.round(h * 60)} minutes` : h < 48 ? `${+h.toFixed(1)} hours` : `${+(h / 24).toFixed(1)} days`);
 const OPW: Record<string, string> = { ">": ">", ">=": "≥", "<": "<", "<=": "≤", "=": "=", "~": "≈", is: "is" };
 
 /**
@@ -37,6 +39,18 @@ export function normalize(c: Claim): Claim {
       x.proposition = `${which} ${x.negated ? "is NOT revoked (still set)" : "is revoked (null)"}`;
       break;
     }
+    case "market_cap":
+      x.unit = "usd"; x.operator ??= "~";
+      x.proposition = `Market cap / FDV ${OPW[x.operator]} ${usdFmt(x.value ?? 0)}`;
+      break;
+    case "token_age":
+      x.unit = "hours"; x.operator ??= "~";
+      x.proposition = x.operator === ">=" || x.operator === ">" ? `Token at least ${hoursFmt(x.value ?? 0)} old` : x.operator === "<=" || x.operator === "<" ? `Token no more than ${hoursFmt(x.value ?? 0)} old` : `Token launched about ${hoursFmt(x.value ?? 0)} ago (earliest listed pool)`;
+      break;
+    case "graduated":
+      x.unit = "bool"; x.operator = "is";
+      x.proposition = x.negated ? "Token has NOT graduated from its launchpad" : "Token graduated from its launchpad bonding curve";
+      break;
     case "liquidity_burned": x.proposition = `LP tokens ${x.negated ? "NOT " : ""}burned`; break;
     case "liquidity_permanent": x.proposition = "Liquidity permanently locked"; break;
     case "liquidity_lock_duration": x.unit = "days"; x.proposition = `Liquidity locked for ${x.value ?? "?"} days`; break;

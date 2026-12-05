@@ -1,4 +1,4 @@
-import type { AuthorityData, ChartData, InfoData, LiqData, LiqEvent, PoolData, Slot } from "../types";
+import type { AuthorityData, ChartData, InfoData, LiqData, LiqEvent, MarketData, PoolData, Slot } from "../types";
 
 const BASE = "https://pro-api.coingecko.com/api/v3";
 export const NET = "solana";
@@ -85,7 +85,7 @@ export function parseInfo(body: unknown): InfoData | null {
   };
 }
 
-export interface PoolListItem { address: string; dex: string | null; reserveUsd: number; baseToken: string | null; quoteToken: string | null }
+export interface PoolListItem { address: string; dex: string | null; reserveUsd: number; baseToken: string | null; quoteToken: string | null; createdAt: string | null }
 const stripNet = (id: unknown) => (typeof id === "string" ? id.replace(/^solana_/, "") : null);
 
 export function parsePools(body: unknown): PoolListItem[] | null {
@@ -99,6 +99,7 @@ export function parsePools(body: unknown): PoolListItem[] | null {
       reserveUsd: nonneg(a.reserve_in_usd) ?? 0,
       baseToken: stripNet(obj(obj(rel.base_token).data).id),
       quoteToken: stripNet(obj(obj(rel.quote_token).data).id),
+      createdAt: iso(a.pool_created_at),
     };
   }).filter((p) => p.address);
 }
@@ -142,12 +143,34 @@ export function parseLiq(body: unknown): (LiqData & { nextCursor: string | null 
 export function parseOhlcv(body: unknown): ChartData | null {
   const l = obj(obj(obj(body).data).attributes).ohlcv_list;
   if (!Array.isArray(l)) return null;
-  const candles = l.map((c) => (Array.isArray(c) ? [num(c[0]), num(c[4])] : [null, null]))
-    .filter((c): c is [number, number] => c[0] !== null && c[1] !== null).sort((x, y) => x[0] - y[0]);
-  return { candles, timeframe: "4h" };
+  const rows = l.filter(Array.isArray).map((c) => ({ t: num(c[0]), hi: nonneg(c[2]), lo: nonneg(c[3]), close: num(c[4]) }));
+  const candles = rows.filter((r): r is typeof r & { t: number; close: number } => r.t !== null && r.close !== null).map((r): [number, number] => [r.t, r.close]).sort((x, y) => x[0] - y[0]);
+  // Window range over valid rows only; a malformed high/low leaves the range unknown rather than narrower.
+  const complete = rows.length > 0 && rows.every((r) => r.hi !== null && r.lo !== null && r.t !== null);
+  const highMax = complete ? Math.max(...rows.map((r) => r.hi as number)) : null;
+  const lowMin = complete ? Math.min(...rows.map((r) => r.lo as number).filter((v) => v > 0).concat(Infinity)) : null;
+  return { candles, timeframe: "4h", highMax, lowMin: lowMin !== null && Number.isFinite(lowMin) ? lowMin : null, fromTs: candles[0]?.[0] ?? null, toTs: candles.at(-1)?.[0] ?? null };
+}
+
+/**
+ * Token-level market data from /tokens/multi/{address}. The response must contain this exact address. `launchpad_details`
+ * is optional upstream; when present, `completed` must be a boolean or the whole block is treated as absent.
+ */
+export function parseMarket(body: unknown, mint: string): MarketData | null {
+  const d = obj(body).data;
+  if (!Array.isArray(d)) return null;
+  const t = d.map(obj).find((x) => obj(x.attributes).address === mint);
+  if (!t) return null;
+  const a = obj(t.attributes);
+  const lp = obj(a.launchpad_details);
+  const launchpad = typeof lp.completed === "boolean"
+    ? { completed: lp.completed, graduationPct: nonneg(lp.graduation_percentage), completedAt: iso(lp.completed_at), destinationPool: typeof lp.migrated_destination_pool_address === "string" ? lp.migrated_destination_pool_address : null }
+    : null;
+  return { priceUsd: nonneg(a.price_usd), marketCapUsd: nonneg(a.market_cap_usd), fdvUsd: nonneg(a.fdv_usd), launchpad };
 }
 
 export const E = {
+  multi: (t: string) => `/onchain/networks/${NET}/tokens/multi/${t}`,
   info: (t: string) => `/onchain/networks/${NET}/tokens/${t}/info`,
   pools: (t: string) => `/onchain/networks/${NET}/tokens/${t}/pools`,
   pool: (p: string) => `/onchain/networks/${NET}/pools/${p}`,

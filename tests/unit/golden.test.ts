@@ -42,13 +42,59 @@ const GOLDEN_2_1_0: [string, Claim, string][] = GOLDEN_2_0_0_RECORD.map(([n, c, 
   n === "lock ≥95" ? [n, c, "cant_verify/SCOPE_UNRESOLVED"] : n === "lock =100" ? [n, c, "cant_verify/SCOPE_UNRESOLVED"] : [n, c, w]);
 
 describe(`golden verdicts for rules ${RULESET_VERSION}`, () => {
-  it("ruleset 2.1.0: R-LIQ-LOCK at 2.1.0, every other rule unchanged at 2.0.0", () => {
-    expect(RULESET_VERSION).toBe("2.1.0");
-    const { "R-LIQ-LOCK": lock, ...rest } = RULE_VERSIONS;
-    expect(lock).toBe("2.1.0");
+  it("ruleset 2.2.0: new rules at 2.2.0, R-LIQ-LOCK at 2.1.0, every other rule unchanged at 2.0.0", () => {
+    expect(RULESET_VERSION).toBe("2.2.0");
+    const { "R-LIQ-LOCK": lock, "R-MCAP": a, "R-AGE": b, "R-GRAD": g, ...rest } = RULE_VERSIONS;
+    expect([lock, a, b, g]).toEqual(["2.1.0", "2.2.0", "2.2.0", "2.2.0"]);
     expect(new Set(Object.values(rest))).toEqual(new Set(["2.0.0"]));
   });
   for (const [name, claim, want] of GOLDEN_2_1_0) {
     it(name, () => { const r = apply(claim, E, new Set()); expect(`${r.verdict}/${r.reason}`).toBe(want); });
+  }
+});
+
+/**
+ * 2.2.0 market rules. Fixture: market cap $2.0M now (FDV only), 7-day price range 0.5x to 3x of now; main pool first listed 10 h ago,
+ * list complete; launchpad not graduated (62%).
+ */
+const NOW_MS = Date.parse(NOW);
+const M: EvidenceSet = {
+  ...E,
+  market: ok({ priceUsd: 0.002, marketCapUsd: null, fdvUsd: 2_000_000, launchpad: { completed: false, graduationPct: 62, completedAt: null, destinationPool: null } }),
+  listing: ok({ pools: 2, complete: true, earliestCreatedAt: new Date(NOW_MS - 10 * 3_600_000).toISOString() }),
+  chart: ok({ candles: [[1, 0.001], [2, 0.002]], timeframe: "4h", highMax: 0.006, lowMin: 0.001, fromTs: 1, toTs: 2 }),
+};
+const GOLDEN_2_2_0: [string, Claim, string, EvidenceSet?][] = [
+  ["mcap ≈2M now", c({ type: "market_cap", operator: "~", value: 2_100_000 }), "supported/OK"],
+  ["mcap ≥1M now", c({ type: "market_cap", operator: ">=", value: 1_000_000 }), "supported/OK"],
+  ["mcap ≥5M: reached earlier in the window (3x = 6M)", c({ type: "market_cap", operator: ">=", value: 5_000_000 }), "cant_verify/MOVED_SINCE"],
+  ["mcap ≥10M: never reached in 7 days", c({ type: "market_cap", operator: ">=", value: 10_000_000 }), "contradicted/NEVER_REACHED"],
+  ["mcap ≈0.4M: below the window's low (1M)", c({ type: "market_cap", operator: "~", value: 400_000 }), "contradicted/NEVER_REACHED"],
+  ["mcap ≤1.5M: was lower earlier", c({ type: "market_cap", operator: "<=", value: 1_500_000 }), "cant_verify/MOVED_SINCE"],
+  ["mcap, no price history: never Contradicted", c({ type: "market_cap", operator: ">=", value: 10_000_000 }), "cant_verify/NO_HISTORY", { ...M, chart: { state: "unavailable", reason: "HTTP_500" } }],
+  ["mcap, market data missing", c({ type: "market_cap", operator: ">=", value: 1 }), "cant_verify/EVIDENCE_UNAVAILABLE", { ...M, market: { state: "unavailable", reason: "HTTP_500" } }],
+  ["mcap on a drained pool still reads, with a limitation", c({ type: "market_cap", operator: "~", value: 2_000_000 }), "supported/OK", { ...M, pool: ok({ lockedLiquidityPct: 100, reserveUsd: 0.01, dex: "pumpswap", mainPoolShare: 1, listedPools: 1, listedComplete: true, createdAt: "2026-10-01T00:00:00Z" }) }],
+  ["mcap, other-token wording is ambiguous", c({ type: "market_cap", operator: ">=", value: 1, ambiguity: "may be about a different token" }), "cant_verify/AMBIGUOUS_CLAIM"],
+  ["mcap, future promise", c({ type: "market_cap", operator: ">=", value: 1, modality: "future" }), "cant_verify/NOT_ASSERTED"],
+  ["age ≥5h", c({ type: "token_age", operator: ">=", value: 5 }), "supported/OK"],
+  ["age ≥48h: the mint may be older but the pool is 10 h", c({ type: "token_age", operator: ">=", value: 48 }), "cant_verify/MINT_MAY_BE_OLDER"],
+  ["age ≤12h", c({ type: "token_age", operator: "<=", value: 12 }), "supported/OK"],
+  ["age ≤2h: the token is older", c({ type: "token_age", operator: "<=", value: 2 }), "contradicted/TOKEN_OLDER"],
+  ["age ≤12h, list incomplete: scope unknown", c({ type: "token_age", operator: "<=", value: 12 }), "cant_verify/SCOPE_UNKNOWN", { ...M, listing: ok({ pools: 20, complete: false, earliestCreatedAt: new Date(NOW_MS - 10 * 3_600_000).toISOString() }) }],
+  ["age ≈10h", c({ type: "token_age", operator: "~", value: 10 }), "supported/OK"],
+  ["age ≈1h: pool is 10 h old, token older", c({ type: "token_age", operator: "~", value: 1 }), "contradicted/TOKEN_OLDER"],
+  ["age ≈48h: pool younger, mint may predate it", c({ type: "token_age", operator: "~", value: 48 }), "cant_verify/BETWEEN_THRESHOLDS"],
+  ["graduated claimed, not graduated", c({ type: "graduated", operator: "is" }), "contradicted/GRADUATION_MISMATCH"],
+  ["'not graduated' claimed, not graduated", c({ type: "graduated", operator: "is", negated: true }), "supported/OK"],
+  ["graduated, completed", c({ type: "graduated", operator: "is" }), "supported/OK", { ...M, market: ok({ priceUsd: 1, marketCapUsd: 1, fdvUsd: 1, launchpad: { completed: true, graduationPct: 100, completedAt: "2026-12-04T10:00:00Z", destinationPool: "x" } }) }],
+  ["graduated, no launchpad data", c({ type: "graduated", operator: "is" }), "cant_verify/NO_LAUNCHPAD_DATA", { ...M, market: ok({ priceUsd: 1, marketCapUsd: 1, fdvUsd: 1, launchpad: null }) }],
+];
+describe("golden verdicts for the 2.2.0 market rules", () => {
+  it("drained pools carry a limitation that the value is on paper", () => {
+    const r = apply(c({ type: "market_cap", operator: "~", value: 2_000_000 }), { ...M, pool: ok({ lockedLiquidityPct: 100, reserveUsd: 0.01, dex: "pumpswap", mainPoolShare: 1, listedPools: 1, listedComplete: true, createdAt: null }) }, new Set());
+    expect(r.limitations?.some((l) => /under \$1,000/.test(l))).toBe(true);
+  });
+  for (const [name, claim, want, ev] of GOLDEN_2_2_0) {
+    it(name, () => { const r = apply(claim, ev ?? M, new Set()); expect(`${r.verdict}/${r.reason}`).toBe(want); });
   }
 });

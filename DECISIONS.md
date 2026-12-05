@@ -50,3 +50,9 @@ Format: date · decision · reason.
 - **Cost bound:** 2 Coingecko calls per wallet view (≤ 100 tokens priced) and about 6 per case file; case files open automatically for the 8 most valuable listed holdings, the rest on click; per-IP limit (80/h) and a daily scan budget.
 - **Mainnet browser verification:** public mainnet RPC answers browsers with 403, so the browser verifier reads mainnet through a three-method read-only relay. Hashing and checks stay in the browser; the CLI needs no Vett infrastructure.
 - **Design:** charcoal, one highlighter-yellow accent (the colour of marking a claim), heavy sans, verdict stamps, dot-matrix hero drawn from the real 5-minute price line of the drained pool in RESEARCH.md Finding 3 (`lib/hero-data.json`) and its RPC-confirmed liquidity pull. References studied for principles only (one iconic data visual, one accent, interactive verification); no layout, asset or text copied.
+
+## 5 Dec 2026 — Market, age and graduation claims (rules 2.2.0)
+- **Why:** pasted promotions often say "mcap $1M", "launched 2 hours ago" or "graduated", which the first rule set could only mark Can't verify. Coingecko returns all three for every Solana token on every launchpad it indexes, so Vett checks the token, not the platform (Pump.fun, Bags, Raydium LaunchLab and others share the same fields).
+- **Volatility:** a market cap that is wrong now may have been right when posted. A claim therefore needs the whole 7-day price range to rule it out before it is Contradicted; otherwise Can't verify with the range shown.
+- **What stays out:** off-chain claims (X posts, partnerships, listings) have no onchain evidence; the spec's non-goal stands. Trading apps such as Axiom or Fomo only display onchain data, so nothing platform-specific is needed.
+- **Traps handled in tests:** "already at 1 million" with no market-cap word is not a claim; "the other variant of X is at 1 million" is about another token and is ambiguous.

@@ -13,17 +13,21 @@ export const REASONS: Record<string, string> = {
   AUTHORITY_UNKNOWN: "Authority field missing or malformed", OK: "Matches the claim", LOCKED_MISMATCH: "Locked % differs", HOLDING_MISMATCH: "Holding differs",
   COUNT_MISMATCH: "Holder count differs", SHARE_MISMATCH: "Top-10 share differs", AUTHORITY_SET: "Authority still set", AUTHORITY_REVOKED: "Authority revoked",
   REMOVALS_FOUND: "Removals found",
+  MOVED_SINCE: "True earlier, not now", NEVER_REACHED: "Never reached in 7 days", NO_HISTORY: "No price history", MINT_MAY_BE_OLDER: "Mint may predate its pool", TOKEN_OLDER: "Token is older", NO_LAUNCHPAD_DATA: "No launchpad data", GRADUATION_MISMATCH: "Graduation differs",
 };
 export const MODALITY: Record<string, string> = { question: "question", future: "promise / target", hypothetical: "conditional", reported: "attributed to others" };
 export const LABEL: Record<string, string> = {
   developerHoldingPct: "Developer holds", developerAddress: "Developer wallet", holdersCount: "Holders", top10Pct: "Top 10 hold", lastUpdated: "Holder data updated",
   lockedLiquidityPct: "Liquidity locked", removeEvents: "Removal events", removedUsd: "Removed (USD)", removedSharePct: "Removed vs reserve",
   mintAuthority: "Mint authority", freezeAuthority: "Freeze authority", reserveUsd: "Pool reserve (USD)", mainPoolSharePct: "Main pool share of liquidity", listedPools: "Pools listed", tokenWideLockedMinPct: "Token-wide locked (min)", tokenWideLockedMaxPct: "Token-wide locked (max)",
+  marketCapUsd: "Market cap / FDV", capBasis: "Figure used", priceUsd: "Price (USD)", rangeLowUsd: "7-day low (scaled)", rangeHighUsd: "7-day high (scaled)", windowDays: "Window (days)", firstPoolAgeHours: "Earliest pool age (h)", firstPoolCreatedAt: "Earliest pool created", poolListComplete: "Pool list complete", graduated: "Graduated", graduationPct: "Bonding curve filled", graduatedAt: "Graduated at", movedToPool: "Moved to pool",
   historyComplete: "Event history complete", poolCreatedAt: "Pool created", tokenProgram: "Token program",
 };
-const PCT = new Set(["developerHoldingPct", "top10Pct", "lockedLiquidityPct", "removedSharePct", "mainPoolSharePct", "tokenWideLockedMinPct", "tokenWideLockedMaxPct"]);
+const PCT = new Set(["developerHoldingPct", "top10Pct", "lockedLiquidityPct", "removedSharePct", "mainPoolSharePct", "tokenWideLockedMinPct", "tokenWideLockedMaxPct", "graduationPct"]);
+const USD = new Set(["marketCapUsd", "rangeLowUsd", "rangeHighUsd"]);
+const usdShort = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}k` : `$${n.toFixed(2)}`);
 export const fmtVal = (k: string, v: unknown) =>
-  v === null || v === undefined ? "—" : typeof v === "number" ? `${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}${PCT.has(k) ? "%" : ""}` : String(v);
+  v === null || v === undefined ? "—" : typeof v === "number" && USD.has(k) ? usdShort(v) : typeof v === "number" ? `${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}${PCT.has(k) ? "%" : ""}` : String(v);
 
 type ClaimView = Pick<PublicCheck["claims"][number], "actual" | "reason">;
 /** What the chain shows, in one line: the number the rule used, never a long address. */
@@ -34,7 +38,7 @@ export function shows(c: ClaimView): string {
     const st = (v: unknown) => (v === null ? "revoked" : v === "unknown" || v === undefined ? "unknown" : "set");
     return `Mint ${st(a.mintAuthority)} · Freeze ${st(a.freezeAuthority)}`;
   }
-  const PRIORITY = ["developerHoldingPct", "holdersCount", "top10Pct", "lockedLiquidityPct", "removeEvents"];
+  const PRIORITY = ["developerHoldingPct", "holdersCount", "top10Pct", "lockedLiquidityPct", "removeEvents", "marketCapUsd", "firstPoolAgeHours", "graduationPct"];
   const n = PRIORITY.map((k) => [k, a[k]] as const).find(([, v]) => typeof v === "number") ?? Object.entries(a).find(([, v]) => typeof v === "number");
   return n ? `${LABEL[n[0]] ?? n[0]} ${fmtVal(n[0], n[1])}` : (REASONS[c.reason] ?? "—");
 }

@@ -20,6 +20,9 @@ Screenshots are real checks of real tokens (4 Dec 2026). Receipts are written to
 3. **Rule.** Rules 2.0.0 compare each claim with the data on its own terms ("≥ 30% locked" vs 40% → Supported). Burning, permanent locks and lock duration are never claimed as verified. Empty pools, multi-pool tokens, recent removals, stale holder data and ambiguous wording → Can't verify. Rule versions are bound in code and pinned by golden tests.
 4. **Seal.** The card (claims, verdicts, evidence manifest, expected signer and network) is canonicalised (RFC 8785), hashed (SHA-256) and written with the SPL Memo program as `vett:v2:{checkId}:{hash}`.
 
+## What Vett can check
+Liquidity locked / burned / not removed, mint and freeze authority, developer and top-10 holding, holder count, **market cap / FDV, token age, launchpad graduation** (rules 2.2.0; any launchpad Coingecko indexes). Anything about off-chain facts (team, partnerships, listings, news, who said what on X) has no onchain evidence and gets no verdict. The platform a promo came from does not matter: the check is against the token's onchain data.
+
 ## Wallet case files
 - **Connect:** Wallet Standard discovery lists every installed Solana wallet (Phantom, Solflare, Backpack, …). Phones get "open in Phantom / Solflare / Backpack" links; anyone can paste an address. Vett only reads the public address: no signature, no transaction, nothing stored.
 - **Holdings:** `getTokenAccountsByOwner` (SPL Token and Token-2022) on mainnet RPC, priced with Coingecko's `/onchain/networks/solana/tokens/multi/{addresses}` (≤ 50 per call). A partial RPC answer is never shown as a complete wallet.
@@ -38,6 +41,8 @@ Screenshots are real checks of real tokens (4 Dec 2026). Receipts are written to
 | Locked liquidity %, reserve, price, market cap, volume, created time | `/onchain/networks/solana/pools/{pool}` | R-LIQ-LOCK, empty-pool guard, snapshot |
 | Liquidity removals (Analyst; PumpSwap, Meteora DAMM v2) | `/onchain/networks/solana/pools/{pool}/liquidity_events?kind=remove` (cursor-paginated) | R-LIQ-REM, recent-removal guard |
 | 7-day price (4 h closes) | `/onchain/networks/solana/pools/{pool}/ohlcv/hour?aggregate=4&limit=42` | card chart (context only) |
+| Token-level price, market cap, FDV and launchpad graduation | `/onchain/networks/solana/tokens/multi/{address}` | R-MCAP, R-GRAD |
+| Earliest pool creation time (token age) | `/onchain/networks/solana/tokens/{addr}/pools` | R-AGE |
 | Wallet holdings pricing (≤ 50 per call) | `/onchain/networks/solana/tokens/multi/{addresses}` | wallet case files |
 | Coverage research | `new_pools`, `trending_pools`, `pools?sort=h24_volume_usd_desc` | X1/X1b, research frame |
 

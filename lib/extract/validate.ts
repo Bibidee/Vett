@@ -7,7 +7,7 @@ const rawClaim = z.object({
   type: z.string(),
   operator: z.enum([">", ">=", "<", "<=", "=", "~", "is"]).nullish(),
   value: z.number().finite().nullish(),
-  unit: z.enum(["pct", "count", "bool", "days"]).nullish(),
+  unit: z.enum(["pct", "count", "bool", "days", "usd", "hours"]).nullish(),
   authority: z.enum(["mint", "freeze", "both"]).nullish(),
   span: z.string().min(1).max(400),
   start: z.number().int().nonnegative().optional(),

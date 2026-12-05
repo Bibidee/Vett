@@ -9,7 +9,8 @@ import { MAX_CLAIMS, validateClaims } from "./validate";
  */
 const N = String.raw`(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)`;
 const num = (s: string) => Number(s.replace(/,/g, ""));
-const mult = (m?: string) => (!m ? 1 : /k/i.test(m) ? 1e3 : /m/i.test(m) ? 1e6 : 1);
+const mult = (m?: string) => { const w = (m ?? "").toLowerCase(); return !w ? 1 : w === "k" || w === "thousand" ? 1e3 : w === "m" || w === "million" ? 1e6 : w === "b" || w === "billion" ? 1e9 : 1; };
+const AGEU: Record<string, number> = { minute: 1 / 60, min: 1 / 60, hour: 1, hr: 1, day: 24, week: 168, month: 720 };
 const LP = String.raw`(?:LP|liquidity|liq)`;
 const BE = String.raw`(?:is\s+|are\s+|has\s+been\s+|have\s+been\s+|was\s+|were\s+|got\s+)?`;
 const CMP = String.raw`(?:only\s+|just\s+)?(?:<|>|≤|≥|under|below|less\s+than|fewer\s+than|more\s+than|over|above|at\s+most|at\s+least|max|min|about|around|~|approx\.?|roughly|nearly)?\s*`;
@@ -51,6 +52,19 @@ const RULES: Rule[] = [
     make: (m) => ({ operator: null, value: Math.round(num(m[1]) * mult(m[2])), unit: "count", authority: null }) },
   { type: "holder_count", re: new RegExp(String.raw`\bholders\s*[:=]?\s*${CMP}${N}\s*([kKmM](?![a-z]))?\s*\+?`, "gi"),
     make: (m) => ({ operator: null, value: Math.round(num(m[1]) * mult(m[2])), unit: "count", authority: null }) },
+  // market cap / FDV (a bare amount without one of these words is not a market-cap claim)
+  { type: "market_cap", re: new RegExp(String.raw`\b(?:market\s*cap(?:italization)?|m\.?cap|mc|fdv|valuation)\b\s*(?:is\s+|of\s+|at\s+|hit\s+|hits\s+|reached\s+|reaches\s+|now\s+|just\s+|already\s+|=\s*|:\s*)*${CMP}\$?\s*${N}\s*(thousand|million|billion|[kKmMbB](?![a-z]))?`, "gi"),
+    make: (m) => ({ operator: null, value: Math.round(num(m[1]) * mult(m[2])), unit: "usd", authority: null }) },
+  { type: "market_cap", re: new RegExp(String.raw`${CMP}\$\s*${N}\s*(thousand|million|billion|[kKmMbB](?![a-z]))?\s*(?:market\s*cap(?:italization)?|m\.?cap|mc|fdv)\b`, "gi"),
+    make: (m) => ({ operator: null, value: Math.round(num(m[1]) * mult(m[2])), unit: "usd", authority: null }) },
+  // token age
+  { type: "token_age", re: new RegExp(String.raw`\b(?:launched|created|deployed|started|born|went\s+live)\s+(?:just\s+|only\s+)?(?:about\s+|around\s+|roughly\s+)?${N}\s*(minutes?|mins?|hours?|hrs?|days?|weeks?|months?)\s+ago\b`, "gi"),
+    make: (m) => ({ operator: "~", value: Math.round(num(m[1]) * AGEU[m[2].toLowerCase().replace(/s$/, "")] * 1e4) / 1e4, unit: "hours", authority: null }) },
+  { type: "token_age", re: new RegExp(String.raw`${CMP}${N}\s*(minutes?|mins?|hours?|hrs?|days?|weeks?|months?)\s+old\b`, "gi"),
+    make: (m) => ({ operator: null, value: Math.round(num(m[1]) * AGEU[m[2].toLowerCase().replace(/s$/, "")] * 1e4) / 1e4, unit: "hours", authority: null }) },
+  // launchpad graduation
+  { type: "graduated", re: /\b(?:graduat(?:ed|es|ing)|migrat(?:ed|es|ing)|bonded|bonding\s+curve\s+(?:is\s+)?(?:complete(?:d)?|filled|done))\b/gi,
+    make: () => ({ operator: "is", value: null, unit: "bool", authority: null }) },
   // top-10 share
   { type: "top10_share", re: new RegExp(String.raw`\btop\s*-?\s*10\s*(?:holders?\s*|wallets?\s*)?(?:only\s+)?(?:hold|own|have|=|:|at)?\s*${CMP}${N}\s*%`, "gi"),
     make: (m) => ({ operator: null, value: num(m[1]), unit: "pct", authority: null }) },

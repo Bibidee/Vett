@@ -40,6 +40,9 @@ export function evidenceRows(e: EvidenceSet): EvidenceRow[] {
     rows.push({ key, path: sl.path ?? "", httpStatus: sl.httpStatus ?? null, fetchedAt: sl.fetchedAt ?? null, extract: sl.state === "ok" ? sl.data : null, ok: sl.state === "ok" });
   };
   add("info", e.info); add("pool", e.pool); add("liquidity_events", e.liq); add("authority", e.authority);
+  if (e.market) add("market", e.market);
+  if (e.listing) add("listing", e.listing);
+  if (e.chart) add("price_history", e.chart);
   return rows;
 }
 

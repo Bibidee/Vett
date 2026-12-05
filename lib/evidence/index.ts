@@ -1,5 +1,5 @@
 import type { EvidenceSet, LiqData, Slot } from "../types";
-import { E, LIQ_EVENT_DEXES, cgGet, parseInfo, parseLiq, parseOhlcv, parsePool, parsePools, slot, type CgOpts } from "./coingecko";
+import { E, LIQ_EVENT_DEXES, cgGet, parseInfo, parseLiq, parseMarket, parseOhlcv, parsePool, parsePools, slot, type CgOpts } from "./coingecko";
 import { fetchAuthority } from "./rpc";
 
 export class UnsupportedToken extends Error { constructor() { super("UNSUPPORTED_TOKEN"); } }
@@ -41,26 +41,30 @@ export async function collectEvidence(token: string, d: EvidenceDeps): Promise<{
   if (isQuoteToken(token)) throw new UnsupportedToken();
   const nowFn = d.cg.now ?? (() => new Date());
   const cg = { ...d.cg, fetcher: d.cg.fetcher ?? d.fetcher };
-  const [infoR, poolsR, authority] = await Promise.all([
+  const [infoR, poolsR, marketR, authority] = await Promise.all([
     cgGet(E.info(token), cg),
     cgGet(E.pools(token), cg),
+    cgGet(E.multi(token), cg),
     fetchAuthority(token, d.rpcUrl, d.fetcher, nowFn),
   ]);
   const info = slot(infoR, parseInfo);
+  const market = slot(marketR, (b) => parseMarket(b, token));
   const poolsSlot = slot(poolsR, parsePools);
 
   if (poolsSlot.state !== "ok") {
     const un = { state: "unavailable" as const, reason: "POOLS_UNAVAILABLE", path: poolsR.path, httpStatus: poolsR.status };
-    return { evidence: { now: nowFn().toISOString(), info, authority, noPool: false, pool: un, liq: un }, pool: null, dex: null };
+    return { evidence: { now: nowFn().toISOString(), info, authority, market, noPool: false, pool: un, liq: un }, pool: null, dex: null };
   }
   const mine = poolsSlot.data.filter((p) => p.baseToken === token || p.quoteToken === token);
   const main = [...mine].sort((a, b) => b.reserveUsd - a.reserveUsd)[0];
   if (!main) {
     const un = { state: "unavailable" as const, reason: "NO_POOL" };
-    return { evidence: { now: nowFn().toISOString(), info, authority, noPool: true, pool: un, liq: un }, pool: null, dex: null };
+    return { evidence: { now: nowFn().toISOString(), info, authority, market, noPool: true, pool: un, liq: un }, pool: null, dex: null };
   }
   if (main.baseToken !== token) throw new UnsupportedToken(); // token is the quote side of its main pool
   const total = mine.reduce((s, p) => s + p.reserveUsd, 0);
+  const dated = mine.map((p) => p.createdAt).filter((x): x is string => x !== null).sort();
+  const listing = { state: "ok" as const, data: { pools: mine.length, complete: poolsSlot.data.length < 20, earliestCreatedAt: dated[0] ?? null }, path: poolsR.path, httpStatus: 200, fetchedAt: poolsR.fetchedAt };
   const share = total > 0 ? main.reserveUsd / total : null;
 
   const [poolR, liq, chartR] = await Promise.all([
@@ -74,7 +78,7 @@ export async function collectEvidence(token: string, d: EvidenceDeps): Promise<{
   const pool = poolSlot.state === "ok" ? { ...poolSlot, data: { ...poolSlot.data, mainPoolShare: share, listedPools: mine.length, listedComplete, listedReserveUsd: total } }
     : poolR.status === 200 ? { ...poolSlot, reason: "POOL_IDENTITY_MISMATCH_OR_BAD_SHAPE" } : poolSlot;
   return {
-    evidence: { now: nowFn().toISOString(), info, authority, noPool: false, pool, liq, chart: slot(chartR, parseOhlcv) },
+    evidence: { now: nowFn().toISOString(), info, authority, market, listing, noPool: false, pool, liq, chart: slot(chartR, parseOhlcv) },
     pool: main.address,
     dex: main.dex,
   };

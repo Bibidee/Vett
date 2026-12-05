@@ -5,12 +5,15 @@
  */
 export const CLAIM_TYPES = [
   "liquidity_locked", "liquidity_burned", "liquidity_permanent", "liquidity_lock_duration", "liquidity_no_removal",
-  "dev_holding", "authority_revoked", "holder_count", "top10_share", "other",
+  "dev_holding", "authority_revoked", "holder_count", "top10_share",
+  /** rules 2.2.0: market cap / FDV, age of the token's first pool, launchpad graduation. */
+  "market_cap", "token_age", "graduated",
+  "other",
 ] as const;
 export type ClaimType = (typeof CLAIM_TYPES)[number];
 /** `~` = approximate. Bare numbers are normalised per type (see METHODOLOGY.md, "Normalisation"). */
 export type Operator = ">" | ">=" | "<" | "<=" | "=" | "~" | "is";
-export type Unit = "pct" | "count" | "bool" | "days";
+export type Unit = "pct" | "count" | "bool" | "days" | "usd" | "hours";
 export type Authority = "mint" | "freeze" | "both";
 export type Modality = "asserted" | "question" | "future" | "hypothetical" | "reported";
 export type Subject = "dev_wallet" | "team" | "insiders";
@@ -73,8 +76,12 @@ export interface PoolData {
   listedReserveUsd?: number | null;
   poolAddress?: string | null;
 }
-/** Price history for context only (never used by a rule): [unix seconds, close USD], oldest first. */
-export interface ChartData { candles: [number, number][]; timeframe: string }
+/** Price history, oldest first: [unix seconds, close USD]. Context for the card; R-MCAP also reads the window's price range. */
+export interface ChartData { candles: [number, number][]; timeframe: string; highMax?: number | null; lowMin?: number | null; fromTs?: number | null; toTs?: number | null }
+/** Token-level market data (Coingecko multi-token endpoint). `launchpad` is null when Coingecko reports none. */
+export interface MarketData { priceUsd: number | null; marketCapUsd: number | null; fdvUsd: number | null; launchpad: { completed: boolean; graduationPct: number | null; completedAt: string | null; destinationPool: string | null } | null }
+/** The token's listed pools: earliest creation time, and whether the list is complete (fewer than one full page). */
+export interface ListingData { pools: number; complete: boolean; earliestCreatedAt: string | null }
 export interface LiqEvent { kind: "add" | "remove"; volumeUsd: number; at: string }
 /** `complete` is true only when pagination reached the end (next_cursor null) within the page cap. */
 export interface LiqData { events: LiqEvent[]; complete?: boolean; pages?: number }
@@ -98,8 +105,10 @@ export interface EvidenceSet {
   /** `skipped` when the pool DEX isn't PumpSwap / Meteora DAMM v2 (E6 returns 400 there). */
   liq: Slot<LiqData> | { state: "skipped" };
   authority: Slot<AuthorityData>;
-  /** Optional context, not evidence: shown on the card, never read by a rule. */
+  /** Price history: shown on the card; R-MCAP reads its high/low range (never to produce Supported on its own). */
   chart?: Slot<ChartData>;
+  market?: Slot<MarketData>;
+  listing?: Slot<ListingData>;
 }
 
 export interface EvidenceRef { key: string; path: string; fetchedAt: string | null; httpStatus: number | null }
