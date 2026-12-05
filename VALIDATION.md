@@ -22,7 +22,7 @@ Current status: 4 Dec 2026, rules **2.0.0**, commit after `0c3ca32`. Founder-run
 | T-10 timing | **Pass** | production, 4 checks: verdicts 2.0–4.6 s (median 2.9 s); receipt finalized 4.1–6.2 s (target median ≤ 8 s) |
 | T-11 receipt + Verify | **Pass on devnet** | v2 receipt `01M914DSB8S5G6DQPJFM37J4KH`: CLI 12/12 steps FINALIZED; v1 receipt `01M90QV41MJSZSJRRWD9W2XQ8V`: 11/11 FINALIZED; verify.test: tampered/failed/wrong signer/wrong network/wrong program → Mismatch. **Mainnet: blocked** (OWNER_ACTIONS #1) |
 | T-12 wording | **Pass** (automated) | unit assertion: no "scam"/"rug" in any rule output; human checklist not run |
-| T-13 real Telegram group | **Blocked** (owner) | webhook auth 401 on bad secret: pass; update dedupe: unit pass |
+| T-13 real Telegram group | **Blocked** (owner): /start menu, 3 buttons and /check to be tried by a person in a private chat and the group; webhook now delivers callback_query (5 Dec) | webhook auth 401 on bad secret: pass; update dedupe: unit pass |
 | T-14 secrets | **Pass** | gitleaks 8.24.3 full history (35 commits) clean; production client bundles: 0 hits for 7 secrets |
 | T-15 independent users | **Blocked** (owner) | OWNER_ACTIONS #5 |
 | Receipt concurrency | **Pass** | 10 concurrent ensureReceipt → 1 broadcast (Postgres) |

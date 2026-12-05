@@ -3,6 +3,7 @@
 **Live:** https://the-vett.vercel.app · @VettCheckBot · rules 2.2.0 · receipts v2 on devnet.
 
 **Done**
+- 5 Dec: Telegram /start welcome with inline menu and callback handling; production webhook fixed to deliver callback_query (it was message-only); command list set. 248 unit tests (incl. the real webhook route with a fake Telegram), 22 e2e. Real-device test of /start and the buttons in a private chat and the group is the owner's step (OWNER_ACTIONS).
 - 5 Dec: rules 2.2.0 (market cap / FDV, token age, graduation: any launchpad Coingecko indexes); paste links (Pump.fun, Axiom, Dexscreener, GMGN, Birdeye, Solscan, Fomo or any text with a token or pool address); venue label (launched on / trades on / graduated). 216 unit tests, 22 e2e.
 - 5 Dec: wallet case files (Wallet Standard connect: Phantom, Solflare, Backpack, any registered wallet; mobile links; paste-address), token case files, redesign, dot-matrix hero from real data, "Break it" tamper lab, mainnet browser-verification relay. 175 unit tests, 18 e2e, axe 0 violations on 7 pages × 2 viewports.
 - Audit (AUDIT.md) and full remediation of critical/high findings: rules 2.0.0, semantic extraction + guard, strict evidence, token identification.
