@@ -3,6 +3,7 @@
 **Live:** https://vett-orcin.vercel.app · @VettCheckBot · rules 2.1.0 · receipts v2 on devnet.
 
 **Done**
+- 5 Dec: wallet case files (Wallet Standard connect: Phantom, Solflare, Backpack, any registered wallet; mobile links; paste-address), token case files, redesign, dot-matrix hero from real data, "Break it" tamper lab, mainnet browser-verification relay. 175 unit tests, 19 e2e, axe 0 violations on 7 pages × 2 viewports.
 - Audit (AUDIT.md) and full remediation of critical/high findings: rules 2.0.0, semantic extraction + guard, strict evidence, token identification.
 - Provenance (promotions, source kinds, unlisted), Claim History (/p/{id}, recheck), Shill Ledger v2 (cohorts, dedupe, denominators, CI, CSV/JSON).
 - Receipts v2 (leased, idempotent, signer-bound), strict browser + CLI verification (12-step, FINALIZED on real receipts).

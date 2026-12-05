@@ -404,3 +404,6 @@ table.rules thead th { font: 500 11px/1 var(--mono); letter-spacing: .1em; text-
 
 .card-title .hlite, h1 .hlite { padding: 0 .04em; }
 .stat b { font-weight: 750; letter-spacing: -.04em; }
+
+.card-meta > * { overflow-wrap: anywhere; min-width: 0; }
+.tok { min-width: 0; } .tok .kpis { min-width: 0; } .kpi { min-width: 0; } .kpi b { overflow-wrap: anywhere; }
