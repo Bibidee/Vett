@@ -4,7 +4,7 @@ import { useState } from "react";
 
 const SAMPLE_TEXT = "$BONK is the community dog coin. LP burned, dev holds 0%, 100k+ holders, mint and freeze authority renounced. CEX listing next week!";
 const SAMPLE_TOKEN = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"; // gitleaks:allow (public BONK mint for the sample)
-const ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const ADDR = /[1-9A-HJ-NP-Za-km-z]{32,44}/; // a bare address, or a pasted link that contains one
 
 export function HomeForm() {
   const router = useRouter();
@@ -28,7 +28,8 @@ export function HomeForm() {
       if (res.status === 201) return router.push(`/c/${j.id}`);
       if (j.error === "AMBIGUOUS_TOKEN") { setCandidates(j.candidates); return; }
       if (res.status === 429) setBanner(`Too many checks from your network. Try again in about ${Math.ceil((j.retryAfterSec ?? 1200) / 60)} minutes.`);
-      else if (j.error === "INVALID_ADDRESS") setErr("That doesn't look like a Solana token address.");
+      else if (j.error === "INVALID_ADDRESS") setErr("That doesn't look like a Solana token address or a link that contains one.");
+      else if (j.error === "NOT_A_TOKEN") setErr("That address is neither a token nor a pool that Coingecko knows. Paste the token's address.");
       else if (j.error === "TEXT_LENGTH") setErr("Promotion text must be 20 to 4,000 characters.");
       else if (j.error === "UNSUPPORTED_TOKEN") setErr("SOL and stablecoins can't be checked: this check is for a token traded against them.");
       else setBanner("Something went wrong. Please try again.");
@@ -43,9 +44,10 @@ export function HomeForm() {
         {textBad && <div className="err">Text is too long (max 4,000 characters).</div>}
       </div>
       <div className="field">
-        <label htmlFor="addr">Token address <span className="small" style={{ fontWeight: 400 }}>· optional if it’s in the text</span></label>
-        <input id="addr" type="text" value={addr} onChange={(e) => setAddr(e.target.value)} className="mono" spellCheck={false} autoComplete="off" aria-invalid={addrBad} placeholder="e.g. DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" />
-        {addrBad && <div className="err">That doesn’t look like a Solana address.</div>}
+        <label htmlFor="addr">Token address or link <span className="small" style={{ fontWeight: 400 }}>· optional if it’s in the text</span></label>
+        <input id="addr" type="text" value={addr} onChange={(e) => setAddr(e.target.value)} className="mono" spellCheck={false} autoComplete="off" aria-invalid={addrBad} placeholder="Address, or a Pump.fun / Axiom / Dexscreener / GMGN link" />
+        {addrBad && <div className="err">That doesn’t look like a Solana address or a link that contains one.</div>}
+        {!addrBad && addr.trim() !== "" && /^https?:\/\//i.test(addr.trim()) && <div className="small" style={{ marginTop: 6 }}>Link: only the address in it is used; Vett never opens the site.</div>}
       </div>
       <div className="field disclose">
         <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontWeight: 500 }}>

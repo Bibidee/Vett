@@ -81,7 +81,7 @@ export interface ChartData { candles: [number, number][]; timeframe: string; hig
 /** Token-level market data (Coingecko multi-token endpoint). `launchpad` is null when Coingecko reports none. */
 export interface MarketData { priceUsd: number | null; marketCapUsd: number | null; fdvUsd: number | null; launchpad: { completed: boolean; graduationPct: number | null; completedAt: string | null; destinationPool: string | null } | null }
 /** The token's listed pools: earliest creation time, and whether the list is complete (fewer than one full page). */
-export interface ListingData { pools: number; complete: boolean; earliestCreatedAt: string | null }
+export interface ListingData { pools: number; complete: boolean; earliestCreatedAt: string | null; earliestDex?: string | null }
 export interface LiqEvent { kind: "add" | "remove"; volumeUsd: number; at: string }
 /** `complete` is true only when pagination reached the end (next_cursor null) within the page cap. */
 export interface LiqData { events: LiqEvent[]; complete?: boolean; pages?: number }

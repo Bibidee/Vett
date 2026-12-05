@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { CaseFacts } from "@/lib/casefile";
-import { ICON, REASONS, WORD, shows } from "@/lib/present";
+import { ICON, REASONS, WORD, shows, venueLine } from "@/lib/present";
 import { DistributionBar, PriceChart } from "./Charts";
 
 type Line = { id: string; says: string; proposition: string; result: { verdict: "supported" | "contradicted" | "cant_verify"; explanation: string; reason: string; actual: Record<string, unknown> | null; ruleId: string; ruleVersion?: string; limitations?: string[] } };
@@ -39,7 +39,8 @@ export function CaseFile({ mint, wallet }: { mint: string; wallet: string | null
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {f.imageUrl ? <img src={f.imageUrl} alt="" width={48} height={48} /> : <span className="tok-ph" aria-hidden>{(f.symbol ?? "?").slice(0, 1)}</span>}
           <div style={{ minWidth: 0 }}><div><span className="tok-name">{f.name ?? "Unnamed token"}</span>{f.symbol && <span className="tok-sym">${f.symbol}</span>}</div>
-            <div className="card-meta" style={{ marginTop: 6 }}><span>{mint}</span><a href={`https://solscan.io/token/${mint}`}>Solscan ↗</a><a href={`https://www.geckoterminal.com/solana/tokens/${mint}`}>GeckoTerminal ↗</a></div></div>
+            <div className="card-meta" style={{ marginTop: 6 }}><span>{mint}</span><a href={`https://solscan.io/token/${mint}`}>Solscan ↗</a><a href={`https://www.geckoterminal.com/solana/tokens/${mint}`}>GeckoTerminal ↗</a></div>
+            {venueLine(f.venue) && <div className="venue">{venueLine(f.venue)}</div>}</div>
         </div>
         <div className="kpis">
           <div className="kpi"><span>Price</span><b>{price(f.priceUsd)}</b></div>

@@ -63,8 +63,9 @@ export async function collectEvidence(token: string, d: EvidenceDeps): Promise<{
   }
   if (main.baseToken !== token) throw new UnsupportedToken(); // token is the quote side of its main pool
   const total = mine.reduce((s, p) => s + p.reserveUsd, 0);
-  const dated = mine.map((p) => p.createdAt).filter((x): x is string => x !== null).sort();
-  const listing = { state: "ok" as const, data: { pools: mine.length, complete: poolsSlot.data.length < 20, earliestCreatedAt: dated[0] ?? null }, path: poolsR.path, httpStatus: 200, fetchedAt: poolsR.fetchedAt };
+  const datedPools = mine.filter((p) => p.createdAt !== null).sort((a, b) => (a.createdAt as string).localeCompare(b.createdAt as string));
+  const dated = datedPools.map((p) => p.createdAt as string);
+  const listing = { state: "ok" as const, data: { pools: mine.length, complete: poolsSlot.data.length < 20, earliestCreatedAt: dated[0] ?? null, earliestDex: datedPools[0]?.dex ?? null }, path: poolsR.path, httpStatus: 200, fetchedAt: poolsR.fetchedAt };
   const share = total > 0 ? main.reserveUsd / total : null;
 
   const [poolR, liq, chartR] = await Promise.all([

@@ -412,3 +412,5 @@ table.rules thead th { font: 500 11px/1 var(--mono); letter-spacing: .1em; text-
 .nocheck { margin-top: 18px; padding: 22px; display: grid; gap: 10px; border-color: rgba(255,212,59,.25); }
 .nocheck b { font: 700 22px/1.2 var(--sans); letter-spacing: -.02em; } .nocheck p { margin: 0; color: var(--mid); max-width: 60ch; }
 .skipped { margin-top: 14px; padding: 14px 20px; } .skipped summary { cursor: pointer; font-weight: 600; } .skipped ul { margin: 12px 0 0; padding-left: 18px; color: var(--mid); display: grid; gap: 6px; overflow-wrap: anywhere; }
+
+.venue { display: inline-block; margin-top: 8px; padding: 5px 9px; border: 1px dashed var(--line-2); border-radius: 6px; font: 12.5px/1.3 var(--mono); color: var(--mid); }

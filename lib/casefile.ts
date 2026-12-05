@@ -44,6 +44,7 @@ export function caseFacts(e: EvidenceSet) {
     name: info?.name ?? null, symbol: info?.symbol ?? null, imageUrl: info?.imageUrl ?? null,
     priceUsd: pool?.priceUsd ?? null, priceChange24hPct: pool?.priceChange24hPct ?? null, fdvUsd: pool?.fdvUsd ?? null, marketCapUsd: pool?.marketCapUsd ?? null,
     volume24hUsd: pool?.volume24hUsd ?? null, mainPoolReserveUsd: pool?.reserveUsd ?? null, listedReserveUsd: pool?.listedReserveUsd ?? null,
+    venue: { launchedOn: e.listing?.state === "ok" ? e.listing.data.earliestDex ?? null : null, tradesOn: pool?.dex ?? null, graduated: e.market?.state === "ok" ? e.market.data.launchpad?.completed ?? null : null, graduatedAt: e.market?.state === "ok" ? e.market.data.launchpad?.completedAt ?? null : null },
     listedPools: pool?.listedPools ?? null, lockedPct: pool?.lockedLiquidityPct ?? null, dex: pool?.dex ?? null, poolAddress: pool?.poolAddress ?? null, poolCreatedAt: pool?.createdAt ?? null,
     holders: info?.holdersCount ?? null, top10Pct: info?.top10Pct ?? null, devPct: info?.developerHoldingPct ?? null, holdersUpdatedAt: info?.holdersUpdatedAt ?? null,
     distribution: info?.distribution ?? null,

@@ -15,6 +15,8 @@ export interface CardContext {
   priceUsd: number | null; priceChange24hPct: number | null; marketCapUsd: number | null; fdvUsd: number | null; liquidityUsd: number | null; volume24hUsd: number | null;
   holders: number | null; distribution: { top10: number | null; d11_20: number | null; d21_40: number | null; rest: number | null } | null;
   chart: [number, number][]; chartTimeframe: string | null; sourcePaths: string[];
+  /** Where it launched (earliest listed pool's DEX or launchpad), where it trades now, and graduation state; ids as Coingecko names them. */
+  venue?: { launchedOn: string | null; tradesOn: string | null; graduated: boolean | null; graduatedAt: string | null };
 }
 /** v2: binds the expected receipt signer and network into the hashed artifact, plus an evidence manifest. */
 export interface Seal { network: string; signer: string; memoVersion: "v2" }

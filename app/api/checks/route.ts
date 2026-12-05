@@ -3,7 +3,7 @@ import { z } from "zod";
 import { newCheckId, runCheck } from "@/lib/check";
 import { env } from "@/lib/env";
 import { isQuoteToken } from "@/lib/evidence";
-import { parseInput } from "@/lib/input";
+import { parseAndResolve } from "@/lib/resolve";
 import { WEB_LIMIT, hashIp, limited } from "@/lib/ratelimit";
 import { clientIp, isAdmin, overBudget, readJson } from "@/lib/security";
 import { deps, store } from "@/lib/services";
@@ -24,7 +24,7 @@ const adminFields = z.object({
 export async function POST(req: Request) {
   const body = await readJson(req);
   if (!body.ok) return NextResponse.json({ error: body.status === 413 ? "TOO_LARGE" : "BAD_JSON" }, { status: body.status });
-  const p = parseInput(body.body);
+  const p = await parseAndResolve(body.body);
   if (!p.ok) return NextResponse.json(p.error === "AMBIGUOUS_TOKEN" ? { error: p.error, candidates: p.candidates } : { error: p.error }, { status: 400 });
   if (isQuoteToken(p.token)) return NextResponse.json({ error: "UNSUPPORTED_TOKEN" }, { status: 400 });
 
@@ -44,5 +44,5 @@ export async function POST(req: Request) {
     sourceUrl: a.sourceUrl ?? null, platform: a.platform ?? null, externalId: a.externalId ?? null, publishedAt: a.publishedAt ?? null, collectedAt: a.collectedAt ?? null,
   }, env.rulesVersion);
   after(() => runCheck(id, deps())); // keeps running after the response (function timeout 60s)
-  return NextResponse.json({ id, status: "pending", promotionId: created.promotionId, kind: created.kind }, { status: 201 });
+  return NextResponse.json({ id, status: "pending", promotionId: created.promotionId, kind: created.kind, token: p.token, resolvedFromPool: p.resolvedFrom ?? null }, { status: 201 });
 }

@@ -56,3 +56,7 @@ Format: date · decision · reason.
 - **Volatility:** a market cap that is wrong now may have been right when posted. A claim therefore needs the whole 7-day price range to rule it out before it is Contradicted; otherwise Can't verify with the range shown.
 - **What stays out:** off-chain claims (X posts, partnerships, listings) have no onchain evidence; the spec's non-goal stands. Trading apps such as Axiom or Fomo only display onchain data, so nothing platform-specific is needed.
 - **Traps handled in tests:** "already at 1 million" with no market-cap word is not a claim; "the other variant of X is at 1 million" is about another token and is ambiguous.
+
+## 5 Dec 2026 — Links and venue label
+- Links are never fetched: Vett reads base58 addresses out of the pasted text, then asks Solana RPC whether each is a mint and Coingecko to turn a pool/pair address into its base token. This works for any app (Axiom, Fomo, Pump.fun, Dexscreener…) without per-site code or scraping, and cannot be turned into a request to an arbitrary URL.
+- The venue label uses Coingecko's DEX ids: the earliest listed pool's id is where the token launched, the main pool's id is where it trades, launchpad details say whether it graduated. Unknown ids are shown as Coingecko names them.

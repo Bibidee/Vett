@@ -4,7 +4,7 @@ import { z } from "zod";
 import { newCheckId, runCheck } from "@/lib/check";
 import { env } from "@/lib/env";
 import { isQuoteToken } from "@/lib/evidence";
-import { parseInput } from "@/lib/input";
+import { parseAndResolve } from "@/lib/resolve";
 import { TG_LIMIT, limited } from "@/lib/ratelimit";
 import { overBudget, readJson, secretEq } from "@/lib/security";
 import { deps, store } from "@/lib/services";
@@ -45,8 +45,9 @@ export async function POST(req: Request) {
     try {
       const cmd = parseCommand(m);
       if (!cmd) return void (await say(USAGE));
-      const p = parseInput({ text: cmd.text, tokenAddress: cmd.token, confirmToken: Boolean(cmd.token), visibility: "unlisted", source: "telegram" });
-      if (!p.ok && p.error === "AMBIGUOUS_TOKEN") return void (await say(`This promotion names more than one address. Reply /check <address> with the token you mean:\n${p.candidates.join("\n")}\nOn-chain data powered by Coingecko API`));
+      const p = await parseAndResolve({ text: cmd.text, tokenAddress: cmd.token, confirmToken: Boolean(cmd.token), visibility: "unlisted", source: "telegram" });
+      if (!p.ok && p.error === "NOT_A_TOKEN") return void (await say("That address is neither a token nor a pool Coingecko knows. Reply /check <token address>.\nOn-chain data powered by Coingecko API"));
+      if (!p.ok && p.error === "AMBIGUOUS_TOKEN") return void (await say(`This promotion names more than one token. Reply /check <address> with the token you mean:\n${p.candidates.join("\n")}\nOn-chain data powered by Coingecko API`));
       if (!p.ok || isQuoteToken(p.token)) return void (await say(p.ok ? "SOL and stablecoins can't be checked.\nOn-chain data powered by Coingecko API" : USAGE));
       if (await limited(store(), `chat:${chat}`, TG_LIMIT)) return void (await say(LIMIT_MSG));
       if (await overBudget(store(), "checks")) return void (await say("Vett has reached today's check budget. Please try again tomorrow.\nOn-chain data powered by Coingecko API"));

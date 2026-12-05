@@ -14,7 +14,8 @@ export const addressesIn = (text: string) => [...new Set([...text.matchAll(FIND)
 
 export const checkInput = z.object({
   text: z.string().min(20, "TEXT_LENGTH").max(4000, "TEXT_LENGTH"),
-  tokenAddress: z.string().trim().max(64).optional(),
+  /** A token address, or a pasted link that contains one (only the address is read; the site is never fetched). */
+  tokenAddress: z.string().trim().max(400).optional(),
   /** Set after the user has confirmed the token despite other addresses in the text. */
   confirmToken: z.boolean().optional(),
   visibility: z.enum(["public", "unlisted"]).optional(),
@@ -34,10 +35,13 @@ export function parseInput(raw: unknown): ParsedInput {
   const p = checkInput.safeParse(raw);
   if (!p.success) return { ok: false, error: p.error.issues.some((i) => i.path[0] === "tokenAddress") ? "INVALID_ADDRESS" : "TEXT_LENGTH" };
   const inText = addressesIn(p.data.text);
-  const explicit = p.data.tokenAddress || "";
+  const given = p.data.tokenAddress || "";
   const visibility = p.data.visibility ?? "public";
-  if (explicit) {
-    if (!isSolanaKey(explicit)) return { ok: false, error: "INVALID_ADDRESS" };
+  const inGiven = given ? (isSolanaKey(given) ? [given] : addressesIn(given)) : [];
+  if (given && inGiven.length > 1) return { ok: false, error: "AMBIGUOUS_TOKEN", candidates: inGiven };
+  const explicit = inGiven[0] ?? "";
+  if (given) {
+    if (!explicit || !isSolanaKey(explicit)) return { ok: false, error: "INVALID_ADDRESS" };
     const others = inText.filter((a) => a !== explicit);
     if (others.length && !p.data.confirmToken) return { ok: false, error: "AMBIGUOUS_TOKEN", candidates: [explicit, ...others] };
     return { ok: true, text: p.data.text, token: explicit, visibility };

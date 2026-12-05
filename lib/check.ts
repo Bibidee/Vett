@@ -58,6 +58,7 @@ export function contextFrom(e: EvidenceSet): CardContext {
     liquidityUsd: pool?.reserveUsd ?? null, volume24hUsd: pool?.volume24hUsd ?? null,
     holders: info?.holdersCount ?? null, distribution: info?.distribution ?? null,
     chart: chart?.candles ?? [], chartTimeframe: chart?.timeframe ?? null, sourcePaths: paths,
+    venue: { launchedOn: e.listing?.state === "ok" ? e.listing.data.earliestDex ?? null : null, tradesOn: pool?.dex ?? null, graduated: e.market?.state === "ok" ? e.market.data.launchpad?.completed ?? null : null, graduatedAt: e.market?.state === "ok" ? e.market.data.launchpad?.completedAt ?? null : null },
   };
 }
 

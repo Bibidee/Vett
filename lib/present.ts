@@ -15,6 +15,22 @@ export const REASONS: Record<string, string> = {
   REMOVALS_FOUND: "Removals found",
   MOVED_SINCE: "True earlier, not now", NEVER_REACHED: "Never reached in 7 days", NO_HISTORY: "No price history", MINT_MAY_BE_OLDER: "Mint may predate its pool", TOKEN_OLDER: "Token is older", NO_LAUNCHPAD_DATA: "No launchpad data", GRADUATION_MISMATCH: "Graduation differs",
 };
+/** Coingecko DEX / launchpad ids → names people use. Unknown ids are shown as Coingecko names them. */
+const DEX_NAMES: Record<string, string> = {
+  "pump-fun": "Pump.fun", pumpswap: "PumpSwap", raydium: "Raydium", "raydium-clmm": "Raydium CLMM", "raydium-launchlab": "Raydium LaunchLab", "raydium-cp": "Raydium CPMM",
+  "bags-fm": "Bags", "meteora-damm-v2": "Meteora DAMM v2", "meteora-dlmm": "Meteora DLMM", meteora: "Meteora", "meteora-dbc": "Meteora DBC", orca: "Orca", "bonk-fun": "Bonk.fun", "letsbonk-fun": "LetsBonk", moonshot: "Moonshot", "believe-app": "Believe", "jupiter-studio": "Jupiter Studio", "boop-fun": "Boop.fun",
+};
+export const dexName = (id: string | null | undefined) => (id ? DEX_NAMES[id] ?? id : null);
+export function venueLine(v: { launchedOn: string | null; tradesOn: string | null; graduated: boolean | null; graduatedAt: string | null } | undefined | null): string | null {
+  if (!v || (!v.launchedOn && !v.tradesOn)) return null;
+  const l = dexName(v.launchedOn), t = dexName(v.tradesOn);
+  const parts: string[] = [];
+  if (l && t && l !== t) parts.push(`Launched on ${l}`, `trades on ${t}`);
+  else if (t) parts.push(`Trades on ${t}`);
+  if (v.graduated === true) parts.push(`graduated${v.graduatedAt ? ` ${v.graduatedAt.slice(0, 10)}` : ""}`);
+  else if (v.graduated === false) parts.push("still on its bonding curve");
+  return parts.join(" · ");
+}
 export const MODALITY: Record<string, string> = { question: "question", future: "promise / target", hypothetical: "conditional", reported: "attributed to others" };
 export const LABEL: Record<string, string> = {
   developerHoldingPct: "Developer holds", developerAddress: "Developer wallet", holdersCount: "Holders", top10Pct: "Top 10 hold", lastUpdated: "Holder data updated",

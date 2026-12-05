@@ -111,3 +111,14 @@ test("text with no onchain claims: no verdict stamps, no wide page, link to the 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test("a pasted link in the address field is accepted and a non-address link is refused", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Promotion text").fill("LP burned, dev holds 0%, 5k holders, renounced. Bidding this one.");
+  await page.getByLabel(/Token address or link/).fill("https://example.com/nothing-here");
+  await expect(page.getByText("doesn’t look like a Solana address or a link")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Check the claims/ })).toBeDisabled();
+  await page.getByLabel(/Token address or link/).fill(`https://gmgn.ai/sol/token/${OTHER}?ref=x`);
+  await expect(page.getByText("only the address in it is used")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Check the claims/ })).toBeEnabled();
+});

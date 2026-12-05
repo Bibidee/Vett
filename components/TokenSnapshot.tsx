@@ -1,5 +1,6 @@
 "use client";
 import type { CardContext } from "@/lib/card";
+import { venueLine } from "@/lib/present";
 import { DistributionBar, PriceChart } from "./Charts";
 
 const money = (v: number | null) =>
@@ -21,6 +22,7 @@ export function TokenSnapshot({ ctx, token, checkedAt }: { ctx: CardContext; tok
           <div>
             <div><span className="tok-name">{ctx.name ?? "Unknown token"}</span>{ctx.symbol && <span className="tok-sym">{"$" + ctx.symbol}</span>}</div>
             <div className="small mono" style={{ marginTop: 6 }}>{token}</div>
+            {venueLine(ctx.venue) && <div className="venue">{venueLine(ctx.venue)}</div>}
           </div>
         </div>
         <div className="kpis">
