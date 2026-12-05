@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getWallets } from "@wallet-standard/app";
 import type { Wallet } from "@wallet-standard/base";
@@ -61,6 +61,7 @@ export function WalletPicker({ onDone, compact = false }: { onDone?: () => void;
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [addr, setAddr] = useState("");
+  const fid = useId();
   const [mobile, setMobile] = useState(false);
   const [here, setHere] = useState({ url: "", ref: "" });
   useEffect(() => { setMobile(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)); setHere({ url: location.href, ref: location.origin }); }, []);
@@ -99,9 +100,9 @@ export function WalletPicker({ onDone, compact = false }: { onDone?: () => void;
           <div className="wchips">{INSTALL.filter((i) => !detected.has(i.name.toLowerCase())).map((i) => <a key={i.name} className="btn sm" href={i.href} target="_blank" rel="noreferrer">Get {i.name} ↗</a>)}</div></div>
       ))}
       <form className="waddr" onSubmit={(e) => { e.preventDefault(); const a = addr.trim(); if (B58.test(a)) go(a, null); else setErr("That is not a Solana address."); }}>
-        <label htmlFor="waddr" className="lbl">Or paste any wallet address</label>
+        <label htmlFor={fid} className="lbl">Or paste any wallet address</label>
         <div className="waddr-row">
-          <input id="waddr" type="text" className="mono" placeholder="e.g. 7xKX…AsU" value={addr} onChange={(e) => setAddr(e.target.value)} autoComplete="off" spellCheck={false} />
+          <input id={fid} type="text" className="mono" placeholder="e.g. 7xKX…AsU" value={addr} onChange={(e) => setAddr(e.target.value)} autoComplete="off" spellCheck={false} />
           <button className="btn sm" type="submit">Open</button>
         </div>
       </form>

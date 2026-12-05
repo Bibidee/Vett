@@ -11,6 +11,7 @@ import { COMMON_PROMISES } from "@/lib/casefile";
 import { env } from "@/lib/env";
 import { GITHUB_URL, ICON, TELEGRAM_BOT, TELEGRAM_URL, WORD, short, shows, solscan } from "@/lib/present";
 import { services } from "@/lib/showcase";
+import hero from "@/lib/hero-data.json";
 import type { RecentCheck, Stats } from "@/lib/store";
 import { renderCard } from "@/lib/telegram";
 import type { PublicCheck } from "@/lib/view";
@@ -30,7 +31,7 @@ const ago = (iso: string) => {
   const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
-const usd = (n: number) => n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : `$${n.toFixed(2)}`;
+const HERO_LINES = ["LP LOCKED", "NO LP REMOVED", "5K HOLDERS"];
 
 const PIPE = [
   { n: "01", t: "Read", d: "A model splits the promo into typed claims. Each must quote the text word for word, or it is dropped. It never sees data or gives a verdict.", chips: ["forced tool call", "verbatim spans", "negation & modality guard"] },
@@ -42,19 +43,13 @@ const PIPE = [
 export default async function Home() {
   const { stats, feed, example, lab } = await load();
   const decided = stats ? stats.supported + stats.contradicted : 0;
-  const chart = (example?.context?.chart ?? []) as [number, number][];
-  const removed = example?.claims.find((c) => c.type === "liquidity_no_removal" && c.verdict === "contradicted");
-  const holders = example?.claims.find((c) => c.type === "holder_count");
-  const removedUsd = removed?.actual && typeof (removed.actual as Record<string, unknown>).removedUsd === "number" ? (removed.actual as Record<string, number>).removedUsd : null;
   const tgText = example ? renderCard(example, env.baseUrl || "https://vett-orcin.vercel.app") : null;
 
   return (
     <>
       <section className="h2-hero">
-        {example && chart.length > 3 && (
-          <DotHero lines={["LP LOCKED", "NO LP REMOVED", "5K HOLDERS"]} candles={chart}
-            caption={{ says: "“LP locked 100%, no LP removed, 5k holders”", shows: `${removedUsd ? `${usd(removedUsd)} of liquidity pulled` : "liquidity pulled"}${holders?.actual ? ` · ${(holders.actual as Record<string, unknown>).holdersCount} holders` : ""} · ${example.context?.symbol ? `$${example.context.symbol}` : short(example.tokenAddress)}, 3 Dec 2026` }} />
-        )}
+        <DotHero lines={HERO_LINES} candles={hero.candles as [number, number][]} label={`LP PULLED · $${Math.round(hero.removal.usd / 1000)}K`}
+          caption={{ says: "“LP locked 100%, no LP removed, 5k holders”", shows: `$${hero.symbol} traded for 3.5 hours, then $${Math.round(hero.removal.usd / 1000)}k of liquidity was pulled (${hero.removal.at.slice(0, 16).replace("T", " ")} UTC). Its pool now holds under $0.01.` }} />
         <div className="h2-grid">
           <div>
             <span className="eyebrow signal">Solana · Coingecko onchain data · receipts on Solana</span>

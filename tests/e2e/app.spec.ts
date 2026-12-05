@@ -63,3 +63,27 @@ test("ledger and method pages render with denominators and rules", async ({ page
   await page.goto("/method");
   await expect(page.getByText("R-LIQ-BURN")).toBeVisible();
 });
+
+test("wallet: picker validates a pasted address and opens the case files page (read-only)", async ({ page, request }) => {
+  await page.goto("/");
+  const panel = page.locator(".open-case");
+  await expect(panel.getByText("Read-only.")).toBeVisible();
+  await panel.getByLabel("Or paste any wallet address").fill("not-an-address");
+  await panel.getByRole("button", { name: "Open" }).click();
+  await expect(panel.getByRole("alert")).toContainText("not a Solana address");
+  await panel.getByLabel("Or paste any wallet address").fill(OTHER);
+  await panel.getByRole("button", { name: "Open" }).click();
+  await page.waitForURL(new RegExp(`/w/${OTHER}$`));
+  await expect(page.getByRole("heading", { name: "Case files" })).toBeVisible();
+  expect((await request.get("/api/wallet/xyz")).status()).toBe(400);
+  expect((await request.get("/api/case/xyz")).status()).toBe(400);
+  expect((await request.get("/api/case/So11111111111111111111111111111111111111112")).status()).toBe(400);
+});
+
+test("header connect button opens the wallet dialog", async ({ page }) => {
+  await page.goto("/method");
+  await page.getByRole("button", { name: "Connect wallet" }).click();
+  await expect(page.getByRole("dialog", { name: "Connect a Solana wallet" })).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
