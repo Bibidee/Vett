@@ -12,7 +12,7 @@ Scanners score tokens. Vett checks what people **say** about them, and keeps the
 |---|---|---|---|
 | ![Home](docs/screenshots/home.png) | ![Card](docs/screenshots/card.png) | ![Ledger](docs/screenshots/ledger.png) | ![Verify](docs/screenshots/verify.png) |
 
-Screenshots are real checks of real tokens (4 Dec 2026). Receipts are currently on Solana **devnet**; mainnet starts once the receipt wallet is funded (OWNER_ACTIONS.md #1).
+Screenshots are real checks of real tokens (4 Dec 2026). Receipts are written to Solana **mainnet** from 5 Dec 2026 (the receipt wallet was funded); earlier cards keep their devnet receipts, each labelled with its network.
 
 ## How a check works
 1. **Read.** OpenAI `gpt-5.4-mini` with one strict forced tool, or the deterministic pattern extractor, turns the text into claims with exact spans and offsets. A deterministic guard re-reads every claim: questions, promises ("will reach 10k holders"), conditionals and reported claims are never judged; negation ("mint authority *not* revoked") is kept; "team" claims are not narrowed to one wallet; a number must literally appear in the words ("5k" can only be 5,000).
