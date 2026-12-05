@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { verifyReceipt, type VerifyResult } from "@/lib/verify";
+import { browserRpc, verifyReceipt, type VerifyResult } from "@/lib/verify";
 
 /**
  * "Break the receipt": load a real sealed card, let the visitor tamper with it the way a dishonest publisher would, and
@@ -31,7 +31,7 @@ export function TamperLab({ id, signature, network, otherSignature }: { id: stri
     setActive(tid); setBusy(true); setR(null); setShown(0);
     const t = TAMPERS.find((x) => x.id === tid)!; const o = t.apply(card);
     try {
-      const res = await verifyReceipt({ checkId: id, card: o.card, signature: o.signature ?? signature, network: o.network ?? network, sealedAt: (card.checkedAt as string) ?? null });
+      const res = await verifyReceipt({ checkId: id, card: o.card, signature: o.signature ?? signature, network: o.network ?? network, rpc: browserRpc(o.network ?? network), sealedAt: (card.checkedAt as string) ?? null });
       setR(res);
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
       for (let k = 1; k <= res.steps.length; k++) { setShown(k); if (!reduce) await new Promise((x) => setTimeout(x, 90)); }

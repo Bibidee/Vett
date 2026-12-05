@@ -23,6 +23,14 @@ export function rpcClient(url: string, f: typeof fetch = fetch): Rpc {
   };
 }
 
+/**
+ * RPC for the browser verifier. Public mainnet RPC refuses browser requests, so mainnet reads go through Vett's
+ * read-only relay (/api/rpc/mainnet-beta: three read methods, forwarded unchanged); devnet is read directly. The CLI
+ * always reads the RPC directly.
+ */
+export const browserRpc = (network: string): Rpc | undefined => (network === "mainnet-beta" ? rpcClient("/api/rpc/mainnet-beta") : undefined);
+export const viaRelay = (network: string) => network === "mainnet-beta";
+
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 export async function sha256Hex(s: string) { return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))); }
 export const MEMO_RE = /^vett:(v1|v2):([0-9A-HJKMNP-TV-Z]{26}):([0-9a-f]{64})$/;

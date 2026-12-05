@@ -87,3 +87,13 @@ test("header connect button opens the wallet dialog", async ({ page }) => {
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
 });
+
+test("read-only RPC relay: only verifier read methods pass", async ({ request }) => {
+  const call = (method: string, params: unknown[] = []) => request.post("/api/rpc/mainnet-beta", { data: { jsonrpc: "2.0", id: 1, method, params } });
+  expect((await call("sendTransaction", ["AAAA"])).status()).toBe(400);
+  expect((await call("requestAirdrop", ["x", 1])).status()).toBe(400);
+  expect((await request.post("/api/rpc/testnet", { data: { jsonrpc: "2.0", id: 1, method: "getGenesisHash", params: [] } })).status()).toBe(404);
+  const g = await call("getGenesisHash");
+  expect(g.status()).toBe(200);
+  expect((await g.json()).result).toBe("5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d");
+});
