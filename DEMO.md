@@ -15,6 +15,6 @@ Checklist before recording: production on mainnet receipts if funded (otherwise 
 
 ## Backup demo case: the drained pool (real token, builder-written text)
 If no genuine promotion is available on the day, use this, and say on screen that the promotion text was written by the builder; the token, pool, removal and verdicts are real (RESEARCH.md Finding 3).
-- Card (receipt finalized on **mainnet**): https://vett-orcin.vercel.app/c/01M92DTT2EBVP62N596RZW485N · tx 4smNchhK…PidA4k · history: /p/01M91A4BK1E052G4WBH3CCFEY5 (earlier devnet checks of the same promotion).
+- Card (receipt finalized on **mainnet**): https://the-vett.vercel.app/c/01M92DTT2EBVP62N596RZW485N · tx 4smNchhK…PidA4k · history: /p/01M91A4BK1E052G4WBH3CCFEY5 (earlier devnet checks of the same promotion).
 - Point at: "LP locked 100%" → Can't verify (the pool holds about $0.000001; a 100% lock of an empty pool proves nothing), and "no LP removed" → Contradicted ($206,063.51 removed on 3 Dec, Solscan link in the evidence).
 - Line: "Coingecko's locked figure says 100%. The pool is empty. Vett refuses to call that Supported, and shows you the removal instead."

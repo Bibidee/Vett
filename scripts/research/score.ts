@@ -10,7 +10,7 @@ import { extractByPatterns } from "../../lib/extract/patterns.ts";
 
 const args = process.argv.slice(2);
 const sheet = args.find((a) => !a.startsWith("--") && args[args.indexOf(a) - 1] !== "--base" && args[args.indexOf(a) - 1] !== "--split") ?? "research/annotation-sheet.csv";
-const base = (args.includes("--base") ? args[args.indexOf("--base") + 1] : "https://vett-orcin.vercel.app").replace(/\/$/, "");
+const base = (args.includes("--base") ? args[args.indexOf("--base") + 1] : "https://the-vett.vercel.app").replace(/\/$/, "");
 const split = args.includes("--split") ? args[args.indexOf("--split") + 1] : "heldout";
 
 const rows = parseCsv(readFileSync(sheet, "utf8")).filter((r) => r.claim_span_exact || r.check_id_or_link);

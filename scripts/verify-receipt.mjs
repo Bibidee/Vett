@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Independent receipt check: node scripts/verify-receipt.mjs <checkId> [--base https://vett-orcin.vercel.app]
+// Independent receipt check: node scripts/verify-receipt.mjs <checkId> [--base https://the-vett.vercel.app]
 // Fetches the public canonical card and receipt, recomputes SHA-256(JCS(card)) locally, then reads the transaction
 // from the public Solana RPC and checks network, success, Memo program, memo, signer registry and commitment.
 // Exit code 0 only for a verified receipt. Uses Node's built-in TypeScript type stripping (Node >= 22.18).
 import { verifyReceipt } from "../lib/verify.ts";
 
 const [id, ...rest] = process.argv.slice(2);
-const base = (rest[rest.indexOf("--base") + 1] && rest.includes("--base")) ? rest[rest.indexOf("--base") + 1] : "https://vett-orcin.vercel.app";
+const base = (rest[rest.indexOf("--base") + 1] && rest.includes("--base")) ? rest[rest.indexOf("--base") + 1] : "https://the-vett.vercel.app";
 if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(id ?? "")) { console.error("usage: node scripts/verify-receipt.mjs <checkId> [--base URL]"); process.exit(2); }
 
 const get = async (p) => { const r = await fetch(base + p); if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`); return r.json(); };

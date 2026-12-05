@@ -52,7 +52,7 @@ Developer address and holding present for **40/40** (bar 32/40). Cohort: 37 Pump
 - An earlier check on the same token showed authority "NOT_A_MINT": the bug was a devnet RPC lookup for a mainnet token. Fixed in ec11956.
 - **X4 watch item:** the same token's holder count was 4,592 in T-06 (3 Dec) and 3,966 on 4 Dec. A drop that size near the 0.8 N boundary is a false-Contradicted risk; include it in the 20-claim hand check.
 
-## Production smoke test (founder-run, 4 Dec 2026) at https://vett-orcin.vercel.app
+## Production smoke test (founder-run, 4 Dec 2026) at https://the-vett.vercel.app
 - `/` and `/method` → 200, "Data by Coingecko API" present.
 - Telegram webhook with a wrong secret → **401** (T-13 security part: pass). Webhook set with `secret_token`; getWebhookInfo shows no errors. A real `/check` in a group is **not run yet**.
 - Real check `01M90QV41MJSZSJRRWD9W2XQ8V`: same verdicts as the preview run. Receipt **failed**: the devnet wallet has 0 SOL (RPC airdrop closed; web faucet needs a human login).

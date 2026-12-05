@@ -1,6 +1,6 @@
 # FINAL_AUDIT — 4 Dec 2026
 
-Baseline `a6d85b5` → this report. Production: https://vett-orcin.vercel.app (rules 2.1.0, receipts v2 on devnet). Updated after the final validation pass (§14). Every "Passed" below has a test or a reproducible live check; anything else is marked Partial or Blocked.
+Baseline `a6d85b5` → this report. Production: https://the-vett.vercel.app (rules 2.1.0, receipts v2 on devnet). Updated after the final validation pass (§14). Every "Passed" below has a test or a reproducible live check; anything else is marked Partial or Blocked.
 
 ## 1. Initial findings
 26 confirmed findings (AUDIT.md): 5 critical (A-01 claim-blind liquidity rule; A-02 lock read as burn; A-03 drained pools read 100% locked; A-04 lost negation; A-05 promises asserted), 11 high, 8 medium, 2 low.

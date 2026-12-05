@@ -22,5 +22,5 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const c = await load((await params).id);
   if (!c) notFound();
-  return <CardView initial={c} url={`${env.baseUrl || "https://vett-orcin.vercel.app"}/c/${c.id}`} />;
+  return <CardView initial={c} url={`${env.baseUrl || "https://the-vett.vercel.app"}/c/${c.id}`} />;
 }

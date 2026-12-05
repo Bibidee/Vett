@@ -1,6 +1,6 @@
 # Progress (4 Dec 2026, evening)
 
-**Live:** https://vett-orcin.vercel.app · @VettCheckBot · rules 2.1.0 · receipts v2 on devnet.
+**Live:** https://the-vett.vercel.app · @VettCheckBot · rules 2.1.0 · receipts v2 on devnet.
 
 **Done**
 - 5 Dec: wallet case files (Wallet Standard connect: Phantom, Solflare, Backpack, any registered wallet; mobile links; paste-address), token case files, redesign, dot-matrix hero from real data, "Break it" tamper lab, mainnet browser-verification relay. 175 unit tests, 18 e2e, axe 0 violations on 7 pages × 2 viewports.

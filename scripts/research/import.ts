@@ -12,7 +12,7 @@ import { parseCsv, prepareCorpus } from "../../lib/research.ts";
 const args = process.argv.slice(2);
 const file = args.find((a) => !a.startsWith("--"));
 const submit = args.includes("--submit");
-const base = (args[args.indexOf("--base") + 1] && args.includes("--base") ? args[args.indexOf("--base") + 1] : "https://vett-orcin.vercel.app").replace(/\/$/, "");
+const base = (args[args.indexOf("--base") + 1] && args.includes("--base") ? args[args.indexOf("--base") + 1] : "https://the-vett.vercel.app").replace(/\/$/, "");
 if (!file) { console.error("usage: import.ts <corpus.csv> [--submit] [--base URL]"); process.exit(2); }
 
 const { items, rejected } = prepareCorpus(parseCsv(readFileSync(file, "utf8")));

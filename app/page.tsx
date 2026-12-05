@@ -43,7 +43,7 @@ const PIPE = [
 export default async function Home() {
   const { stats, feed, example, lab } = await load();
   const decided = stats ? stats.supported + stats.contradicted : 0;
-  const tgText = example ? renderCard(example, env.baseUrl || "https://vett-orcin.vercel.app") : null;
+  const tgText = example ? renderCard(example, env.baseUrl || "https://the-vett.vercel.app") : null;
 
   return (
     <>

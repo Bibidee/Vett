@@ -4,7 +4,7 @@ Vett is a fact-checker for Solana tokens and their promotions. **Connect a walle
 
 Scanners score tokens. Vett checks what people **say** about them, and keeps the record: Claim History for rechecks over time, and the Shill Ledger for aggregates.
 
-**Live:** https://vett-orcin.vercel.app · **Telegram:** [@VettCheckBot](https://t.me/VettCheckBot) · **Track:** Analytics, Data & Media · On-chain data powered by [Coingecko API](https://www.coingecko.com/en/api?utm_source=vett&utm_medium=referral). Point-in-time data, not investment advice.
+**Live:** https://the-vett.vercel.app · **Telegram:** [@VettCheckBot](https://t.me/VettCheckBot) · **Track:** Analytics, Data & Media · On-chain data powered by [Coingecko API](https://www.coingecko.com/en/api?utm_source=vett&utm_medium=referral). Point-in-time data, not investment advice.
 
 > Screenshots below show the previous design (4 Dec 2026); the live site has the wallet case files and the new design.
 
