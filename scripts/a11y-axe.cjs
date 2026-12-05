@@ -5,7 +5,7 @@ const { chromium, devices } = require("playwright");
 const fs = require("fs");
 const src = fs.readFileSync(require.resolve("axe-core/axe.min.js", { paths: [process.env.AXE_DIR || process.cwd()] }), "utf8");
 const base = process.argv[2];
-const paths = ["/", "/c/01M91AHX976YQP6Z4ENYVV5HVZ", "/p/01M91A4BK1E052G4WBH3CCFEY5", "/ledger", "/method"];
+const paths = ["/", "/c/01M91AHX976YQP6Z4ENYVV5HVZ", "/p/01M91A4BK1E052G4WBH3CCFEY5", "/ledger", "/method", "/t/DQp7BTxMSEXXfu1tWCWSVXJbXX44dnCT3zBUPL6JDsus", "/w/1tjoQzWg21ceMAhyLVs4s2Zc1Pm27mLTcJ9EfEFu7km"];
 (async () => {
   const b = await chromium.launch(fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {});
   const out = [];
@@ -14,7 +14,7 @@ const paths = ["/", "/c/01M91AHX976YQP6Z4ENYVV5HVZ", "/p/01M91A4BK1E052G4WBH3CCF
     for (const p of paths) {
       const page = await ctx.newPage();
       await page.goto(base + p, { waitUntil: "networkidle" });
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(p.startsWith("/w/") || p.startsWith("/t/") ? 14000 : 1500);
       await page.addScriptTag({ content: src });
       const r = await page.evaluate(async () => await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } }));
       out.push({ viewport: name, path: p, violations: r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, msg: v.nodes.slice(0,6).map((n) => n.target.join(" ") + " :: " + (n.any[0]?.message ?? "")), sample: v.nodes.slice(0, 3).map((n) => n.target.join(" ")), help: v.help })), passes: r.passes.length, incomplete: r.incomplete.length });

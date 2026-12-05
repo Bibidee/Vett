@@ -192,6 +192,7 @@ input.mono { font: 14px/1.4 var(--mono); }
 .foot-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 18px 0 36px; border-top: 1px solid var(--line); font-size: 13px; color: var(--faint); }
 .attr { color: var(--text); font-weight: 600; }
 .wordmark { font: 800 clamp(80px, 16vw, 220px)/.8 var(--sans); letter-spacing: -.06em; color: rgba(255,255,255,.035); user-select: none; margin-top: 30px; }
+.wordmark::before { content: "vett"; }
 
 /* card page */
 .card-hero { padding: 56px 0 26px; display: grid; gap: 18px; }

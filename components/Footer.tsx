@@ -29,7 +29,7 @@ export function Footer() {
           <li><a href={GITHUB_URL}>Source on GitHub</a></li><li><a href="https://www.coingecko.com/en/api?utm_source=vett&utm_medium=referral">Coingecko API</a></li><li><a href="https://superteam.fun/earn/hackathon/long-tail">Long Tail hackathon</a></li>
         </ul></div>
       </div>
-      <div className="wordmark" aria-hidden>vett</div>
+      <div className="wordmark" aria-hidden />
       <div className="foot-bottom"><span>{ATTRIBUTION} · Point-in-time data, not investment advice. Verdicts describe data, never people.</span><span className="mono">rules v{env.rulesVersion} · receipts: solana {env.network}</span></div>
     </div></footer>
   );
