@@ -1,76 +1,99 @@
 # Vett — shills make promises, the chain keeps receipts
 
-Vett is a fact-checker for Solana tokens and their promotions. **Connect a wallet** (Phantom, Solflare, Backpack or any Wallet Standard wallet; read-only, nothing is signed) and Vett opens a **case file** on every token you hold, testing the promises almost every promotion makes against live data. Or paste a promo. Paste a promo ("LP burned, dev holds 0%, 5k holders, renounced") or reply `/check` to it in Telegram. Vett splits the text into claims and checks each one against Coingecko onchain data and Solana. Fixed, versioned rules answer **Supported**, **Contradicted** or **Can't verify**, with the numbers, their sources and read times. The result is sealed on Solana so anyone can prove it was not edited later.
+Vett is a fact-checker for Solana tokens and their promotions. It tests what people **say** about a token against onchain data, claim by claim, and seals the result on Solana so nobody can quietly edit it.
 
-Scanners score tokens. Vett checks what people **say** about them, and keeps the record: Claim History for rechecks over time, and the Shill Ledger for aggregates.
+- **Paste a promotion** (web, or `/check` in Telegram): each factual claim ("LP locked", "dev holds 0%", "market cap $1M", "graduated") gets **Supported**, **Contradicted** or **Can't verify**, with the numbers, their sources and read times.
+- **Connect a wallet** (read-only) and Vett opens a **case file** on every token you hold: the seven promises most promotions make, tested against live data.
+- **Verify it yourself**: every card's hash is written to Solana; your browser or a script can recompute and check it.
 
-**Live:** https://the-vett.vercel.app · **Telegram:** [@VettCheckBot](https://t.me/VettCheckBot) · **Track:** Analytics, Data & Media · On-chain data powered by [Coingecko API](https://www.coingecko.com/en/api?utm_source=vett&utm_medium=referral). Point-in-time data, not investment advice.
+A language model only extracts the claims. It never decides what is true. Fixed, versioned rules compare each claim with Coingecko onchain data and Solana, and missing data can only ever give "Can't verify".
 
-> Screenshots below show the previous design (4 Dec 2026); the live site has the wallet case files and the new design.
+**Live:** https://the-vett.vercel.app · **Telegram:** [@VettCheckBot](https://t.me/VettCheckBot) · **Source:** https://github.com/Bibidee/Vett · **Track:** Analytics, Data & Media, *Long Tail: a CoinGecko API Hackathon on Solana*
+On-chain data powered by [Coingecko API](https://www.coingecko.com/en/api?utm_source=vett&utm_medium=referral). Point-in-time data, not investment advice.
 
-| Home (replays a real check) | Verdict card | Shill Ledger | Receipt verified in the browser |
-|---|---|---|---|
-| ![Home](docs/screenshots/home.png) | ![Card](docs/screenshots/card.png) | ![Ledger](docs/screenshots/ledger.png) | ![Verify](docs/screenshots/verify.png) |
+| Home | Verdict card | Token case file |
+|---|---|---|
+| ![Home](docs/screenshots/home.png) | ![Card](docs/screenshots/card.png) | ![Case file](docs/screenshots/casefile.png) |
 
-Screenshots are real checks of real tokens (4 Dec 2026). Receipts are written to Solana **mainnet** from 5 Dec 2026 (the receipt wallet was funded); earlier cards keep their devnet receipts, each labelled with its network.
+| "Break it": tamper with a sealed card | Shill Ledger | Card on a phone |
+|---|---|---|
+| ![Verify](docs/screenshots/verify.png) | ![Ledger](docs/screenshots/ledger.png) | ![Mobile](docs/screenshots/card-mobile.png) |
 
-## How a check works
-1. **Read.** OpenAI `gpt-5.4-mini` with one strict forced tool, or the deterministic pattern extractor, turns the text into claims with exact spans and offsets. A deterministic guard re-reads every claim: questions, promises ("will reach 10k holders"), conditionals and reported claims are never judged; negation ("mint authority *not* revoked") is kept; "team" claims are not narrowed to one wallet; a number must literally appear in the words ("5k" can only be 5,000).
-2. **Fetch.** Live evidence with path, HTTP status and read time: Coingecko token info, top pools, main pool (identity-checked), liquidity removals (paginated, completeness recorded) and price history (context only); Solana RPC for mint/freeze authority (mint owner and type validated).
-3. **Rule.** Rules 2.0.0 compare each claim with the data on its own terms ("≥ 30% locked" vs 40% → Supported). Burning, permanent locks and lock duration are never claimed as verified. Empty pools, multi-pool tokens, recent removals, stale holder data and ambiguous wording → Can't verify. Rule versions are bound in code and pinned by golden tests.
-4. **Seal.** The card (claims, verdicts, evidence manifest, expected signer and network) is canonicalised (RFC 8785), hashed (SHA-256) and written with the SPL Memo program as `vett:v2:{checkId}:{hash}`.
+Screenshots are real checks of a real token (5 Dec 2026). The promotion text on that card was written by the builder and is labelled DEMO on the card; the token, the pool, the $206k liquidity removal and the verdicts are real (RESEARCH.md, Finding 3).
 
 ## What Vett can check
-Liquidity locked / burned / not removed, mint and freeze authority, developer and top-10 holding, holder count, **market cap / FDV, token age, launchpad graduation** (rules 2.2.0; any launchpad Coingecko indexes). Anything about off-chain facts (team, partnerships, listings, news, who said what on X) has no onchain evidence and gets no verdict. The platform a promo came from does not matter: the check is against the token's onchain data. **Paste a link instead of an address:** Pump.fun, Axiom, Dexscreener, GMGN, Birdeye, Solscan, Fomo or any link that contains a token or pool address works; only the address is read (the site is never opened), a pool address is resolved to its token with Coingecko, and several addresses for the same token count as one. Each card says where the token launched, where it trades now and whether it graduated.
+Liquidity locked / burned / not removed · mint and freeze authority · developer and top-10 holding · holder count · **market cap / FDV · token age · launchpad graduation** (any launchpad Coingecko indexes).
+
+Hype, news, partnerships, listings and "who said what on X" have no onchain evidence and get **no verdict**. The platform a promotion came from does not matter: the check is against the token's data. You can paste an address or a **link** (Pump.fun, Axiom, Dexscreener, GMGN and similar links work whenever they contain the token or pool address); only the address is read, the site is never opened, and a pool address is resolved to its token.
+
+## How a check works
+1. **Read.** OpenAI `gpt-5.4-mini` with one strict forced tool, or the deterministic pattern extractor, turns the text into claims with exact spans. A deterministic guard re-reads every claim: questions, promises ("will reach 10k holders"), conditionals and reported claims are never judged; negation is kept; a bare "1 million" is not a market-cap claim; "the other variant of X…" is about another token and is not decided.
+2. **Fetch.** Live evidence with request path, HTTP status and read time: Coingecko token info, token-level market data, pools, pool detail, liquidity removals and 7-day prices; Solana RPC for mint and freeze authority.
+3. **Rule.** Rules 2.2.0 (`lib/rules`, versions bound in code and pinned by golden tests) compare each claim with the data on its own terms. A claim that fails now but could have been true earlier in the 7-day range (market cap) is Can't verify, not Contradicted. Empty pools, multi-pool tokens, recent removals, stale holder data and ambiguous wording → Can't verify. No score, no "safe" badge.
+4. **Seal.** The card (claims, verdicts, evidence manifest, expected signer and network) is canonicalised (RFC 8785), hashed (SHA-256) and written with the SPL Memo program as `vett:v2:{checkId}:{hash}`.
+
+Every rule, threshold and limit is on the website's `/method` page and in METHODOLOGY.md.
 
 ## Wallet case files
-- **Connect:** Wallet Standard discovery lists every installed Solana wallet (Phantom, Solflare, Backpack, …). Phones get "open in Phantom / Solflare / Backpack" links; anyone can paste an address. Vett only reads the public address: no signature, no transaction, nothing stored.
-- **Holdings:** `getTokenAccountsByOwner` (SPL Token and Token-2022) on mainnet RPC, priced with Coingecko's `/onchain/networks/solana/tokens/multi/{addresses}` (≤ 50 per call). A partial RPC answer is never shown as a complete wallet.
-- **Case file per token (`/t/{mint}`):** seven common promotion claims (liquidity locked, no liquidity pulled, mint and freeze renounced, dev under 5%, top 10 under 30%, 1,000+ holders) run through the same versioned rules as a promo check. They are labelled as common claims, not claims anyone made about the token; unsealed; never counted in the Ledger; no score.
+- **Connect** via the Wallet Standard: every installed Solana wallet (Phantom, Solflare, Backpack, …) is listed; phones get "open in wallet app" links; anyone can paste an address. Vett only reads the public address: no signature, no transaction, nothing stored.
+- **Holdings:** `getTokenAccountsByOwner` (SPL Token and Token-2022), priced with Coingecko's multi-token endpoint (≤ 50 per call). A partial RPC answer is never shown as a complete wallet.
+- **Case file per token** (`/t/{mint}`): liquidity locked, no liquidity pulled, mint and freeze renounced, dev under 5%, top 10 under 30%, 1,000+ holders, through the same rules as a promotion check. They are labelled as common promises, not claims anyone made about the token; unsealed, never counted in the Ledger, no score. `/check <address>` in Telegram returns the same case file.
 
 ## Verify a receipt yourself
-- Browser: open any card → **Verify receipt in my browser**, or try to cheat on the home page (**Break it**: flip a verdict, inflate a number, borrow another receipt, claim the wrong network) and see which check catches it. Hashing and every check run in the browser. Devnet is read directly; public mainnet RPC refuses browsers, so mainnet reads go through a read-only relay (`/api/rpc/mainnet-beta`, three read methods, forwarded unchanged).
-- CLI: `node scripts/verify-receipt.mjs <checkId>` (Node ≥ 22.18). Example (devnet, finalized): `node scripts/verify-receipt.mjs 01M914DSB8S5G6DQPJFM37J4KH`.
-- A receipt proves the card was not changed after sealing. It does not prove the upstream data was correct.
+- **Browser:** open a card → **Verify receipt in my browser**, or try to cheat on the home page (**Break it**: flip a verdict, inflate a number, borrow another receipt, claim the wrong network) and see which check catches it. Hashing and every check run in your browser; public mainnet RPC refuses browsers, so mainnet reads go through a read-only relay (`/api/rpc/mainnet-beta`: three read methods, forwarded unchanged).
+- **CLI** (Node ≥ 22.18, reads Solana directly): `node scripts/verify-receipt.mjs 01M92DTT2EBVP62N596RZW485N` → 12/12 PASS, FINALIZED on mainnet.
+- A receipt proves the card was not changed after sealing. It does not prove the upstream data was correct. Receipts are on **mainnet** from 5 Dec 2026; earlier cards keep their devnet receipts, each labelled with its network.
+
+## Telegram bot (@VettCheckBot)
+Webhook only (`POST /api/telegram`, secret-token header, each `update_id` processed once).
+- `/start`: welcome and inline menu: **Check a Token Promotion**, **How Vett Works**, **Visit Vett Website**.
+- `/check`: reply to a promotion, or `/check <promotion text>` (the address or a link can be in the text). `/check <address or link>` on its own returns the token's case file.
+- Button presses edit the menu in place; stale or invalid buttons get a short notice; in private chats stray messages get a one-line guide; groups are never answered unless the message is `/start` or `/check`. Telegram checks are unlisted (never in the public feed or Ledger).
+- Operator endpoint `GET/POST /api/telegram/setup` (admin header): webhook status, command list, `allowed_updates` (the webhook must deliver `callback_query`), webhook URL. Code: `lib/tgbot.ts`, `lib/telegram.ts`, `app/api/telegram/`.
 
 ## How Coingecko API is used
 | Use | Endpoint | Feature |
 |---|---|---|
-| Developer wallet + holding, holder count, top-10 share and update time, name, logo | `/onchain/networks/solana/tokens/{addr}/info` | R-DEV, R-HOLD, R-TOP10, token snapshot |
-| Main pool and liquidity scope across pools | `/onchain/networks/solana/tokens/{addr}/pools` | pool selection, quote-token refusal, multi-pool abstention |
-| Locked liquidity %, reserve, price, market cap, volume, created time | `/onchain/networks/solana/pools/{pool}` | R-LIQ-LOCK, empty-pool guard, snapshot |
-| Liquidity removals (Analyst; PumpSwap, Meteora DAMM v2) | `/onchain/networks/solana/pools/{pool}/liquidity_events?kind=remove` (cursor-paginated) | R-LIQ-REM, recent-removal guard |
-| 7-day price (4 h closes) | `/onchain/networks/solana/pools/{pool}/ohlcv/hour?aggregate=4&limit=42` | card chart (context only) |
-| Token-level price, market cap, FDV and launchpad graduation | `/onchain/networks/solana/tokens/multi/{address}` | R-MCAP, R-GRAD |
-| Earliest pool creation time (token age) | `/onchain/networks/solana/tokens/{addr}/pools` | R-AGE |
+| Developer wallet and holding, holder count, top-10 share, update time, name, logo | `/onchain/networks/solana/tokens/{addr}/info` | R-DEV, R-HOLD, R-TOP10, snapshot |
+| Pools of a token: main pool, scope, earliest pool time, launch venue | `/onchain/networks/solana/tokens/{addr}/pools` | pool choice, multi-pool abstention, R-AGE, venue label |
+| Locked liquidity %, reserve, price, volume, created time | `/onchain/networks/solana/pools/{pool}` | R-LIQ-LOCK, empty-pool guard |
+| Liquidity removals (PumpSwap, Meteora DAMM v2) | `/onchain/networks/solana/pools/{pool}/liquidity_events?kind=remove` | R-LIQ-REM, recent-removal guard |
+| 7-day price (4 h candles), high and low | `/onchain/networks/solana/pools/{pool}/ohlcv/hour?aggregate=4&limit=42` | card chart, R-MCAP range |
+| Token-level price, market cap, FDV, launchpad graduation | `/onchain/networks/solana/tokens/multi/{address}` | R-MCAP, R-GRAD |
 | Wallet holdings pricing (≤ 50 per call) | `/onchain/networks/solana/tokens/multi/{addresses}` | wallet case files |
-| Coverage research | `new_pools`, `trending_pools`, `pools?sort=h24_volume_usd_desc` | X1/X1b, research frame |
+| Coverage research | `new_pools`, `trending_pools`, `pools?sort=h24_volume_usd_desc` | research frame |
 
-All calls are server-side with the key in the `x-cg-pro-api-key` header: 4–8 per check, with a global daily budget. Attribution follows Coingecko's attribution guide on every data screen, Telegram message and export.
+All calls are server-side with the key in the `x-cg-pro-api-key` header; about 6–9 per check, under global daily budgets. Attribution ("On-chain data powered by Coingecko API") is on every data screen, Telegram message and export.
 
 ## How Solana is used
-- **Evidence:** mainnet `getAccountInfo(jsonParsed, finalized)` is authoritative for mint and freeze authority; SPL Token and Token-2022 owners are validated, and Token-2022 extensions are surfaced as limitations.
-- **Receipts:** SPL Memo transactions from a dedicated memo-only signer listed in `lib/signers.ts`. The atomic lease and stored signature mean no double sends. Verification checks cluster genesis, success, program id, memo, signer and finality.
+- **Evidence:** mainnet `getAccountInfo(jsonParsed, finalized)` is authoritative for mint and freeze authority; SPL Token and Token-2022 owners are validated and Token-2022 extensions are surfaced.
+- **Receipts:** SPL Memo transactions from a dedicated memo-only signer listed in `lib/signers.ts`; an atomic lease and a stored signature prevent double sends. Verification checks cluster genesis, transaction success, program id, memo, signer registry, the signer bound into the card, and finality.
 
-## Telegram bot (@VettCheckBot)
-Webhook only (`POST /api/telegram`, secret-token header, one processing per `update_id`). Commands: `/start` (welcome and inline menu: **Check a Token Promotion**, **How Vett Works**, **Visit Vett Website**) and `/check` (reply to a promotion, or `/check <promotion text>`; the address or a Pump.fun / Axiom / Dexscreener / GMGN link can be in the text; `/check <address or link>` on its own returns the token's case file). Button presses edit the menu message in place; stale or invalid buttons get a short notice; in private chats stray messages get a one-line guide, in groups ordinary chat is never answered. Operator endpoint `GET/POST /api/telegram/setup` (admin header) shows the webhook status and sets the command list and `allowed_updates` (the webhook must deliver `callback_query`). Code: `lib/tgbot.ts` (menu and callbacks), `lib/telegram.ts` (card text, `/check` parsing), `app/api/telegram/`.
-
-## Product surfaces
-`/` wallet connect + check a promo + tamper lab · `/w/{address}` wallet case files · `/t/{mint}` token case file · `/c/{id}` verdict card (says vs shows, evidence, limitations, receipt, verify, share, recheck) · `/p/{promotionId}` Claim History (every immutable check plus what changed) · `/ledger` Shill Ledger (cohorts, dedupe, denominators, intervals, JSON/CSV) · `/method` rules and limits · @VettCheckBot (reply `/check` to a promotion).
+## Pages
+`/` wallet connect, check a promo, tamper lab · `/w/{address}` wallet case files · `/t/{mint}` token case file · `/c/{id}` verdict card · `/p/{promotionId}` Claim History (every immutable check and what changed) · `/ledger` Shill Ledger (cohorts, dedupe, denominators, intervals, JSON/CSV) · `/method` rules and limits.
 
 ## Setup
 ```
 npm ci
 cp .env.example .env.local        # placeholders only; never commit real values
 npm run dev                       # no DATABASE_URL → in-memory Postgres (PGlite), migrated automatically
-npm test                          # 158 unit + integration tests (PGlite Postgres)
-npm run e2e                       # 12 Playwright tests (desktop + mobile)
+npm test                          # 253 unit and integration tests
+npm run e2e                       # 22 Playwright tests (desktop and mobile)
 npm run db:migrate                # apply migrations to DATABASE_URL (also runs before every Vercel build)
 ```
-Environment: `CG_PRO_API_KEY`, `OPENAI_API_KEY` (optional; patterns otherwise), `LLM_MODEL`, `DATABASE_URL`, `SOLANA_NETWORK`, `SOLANA_RPC_URL` (receipts), `SOLANA_DATA_RPC_URL` (evidence, default mainnet), `RECEIPT_SECRET_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `ADMIN_SECRET`, `IP_HASH_SALT`, `PUBLIC_BASE_URL`, `DAILY_CHECK_BUDGET`, `DAILY_LLM_BUDGET`, `DAILY_RECEIPT_BUDGET`.
+Environment variables are listed in `.env.example`. Secrets are server-only and never in the repo, logs or client bundles.
 
 ## Documentation
-METHODOLOGY.md (rules, normalisation, research protocol) · RESEARCH.md (measured findings) · VALIDATION.md (test matrix with results) · AUDIT.md / FINAL_AUDIT.md (findings, fixes, traceability, score) · ARCHITECTURE.md · SECURITY.md · DECISIONS.md · OWNER_ACTIONS.md · DEMO.md · PROGRESS.md.
+| File | What it is |
+|---|---|
+| PROGRESS.md | what is done, what is left |
+| OWNER_ACTIONS.md | things only the owner can do |
+| METHODOLOGY.md | rules, normalisation, research protocol (pre-registered) with dated amendments |
+| RESEARCH.md | measured findings, with denominators |
+| VALIDATION.md | test matrix with real results |
+| FINAL_AUDIT.md, AUDIT.md | findings, fixes, traceability, evidence-only score |
+| ARCHITECTURE.md, SECURITY.md, DECISIONS.md | design, threat model, why things are the way they are |
+| DEMO.md | the 3-minute demo script |
 
 ## Limits
-Verdicts are only as good as Coingecko's indexed data. Holder data is beta, and locked liquidity is a daily main-pool figure. "Supported" is not "safe", and "Contradicted" is not proof of fraud. Claims about listings, teams or plans are not checkable onchain. The Shill Ledger is early data and labels where each check came from. Built during the hackathon from 1 Dec 2026.
+Verdicts are only as good as Coingecko's indexed data. Holder data is beta; locked liquidity is a daily figure. "Supported" is not "safe" and "Contradicted" is not proof of fraud. Vett describes data, never people. Off-chain claims are not checkable. The Shill Ledger is early data and labels where each check came from. No external security audit has been done. Built during the hackathon, from 1 Dec 2026.

@@ -1,6 +1,6 @@
-# FINAL_AUDIT — 4 Dec 2026
+# FINAL_AUDIT — 4–5 Dec 2026
 
-Baseline `a6d85b5` → this report. Production: https://the-vett.vercel.app (rules 2.1.0, receipts v2 on devnet). Updated after the final validation pass (§14). Every "Passed" below has a test or a reproducible live check; anything else is marked Partial or Blocked.
+Baseline `a6d85b5` → this report. Production: https://the-vett.vercel.app (rules 2.2.0, receipts v2 on mainnet). §1–14 are the 4 Dec report plus the validation pass; §15 records what changed on 5 Dec. Every "Passed" below has a test or a reproducible live check; anything else is marked Partial or Blocked.
 
 ## 1. Initial findings
 26 confirmed findings (AUDIT.md): 5 critical (A-01 claim-blind liquidity rule; A-02 lock read as burn; A-03 drained pools read 100% locked; A-04 lost negation; A-05 promises asserted), 11 high, 8 medium, 2 low.
@@ -22,7 +22,7 @@ Baseline `a6d85b5` → this report. Production: https://the-vett.vercel.app (rul
 
 `git log --oneline a6d85b5..HEAD` lists every change.
 
-## 3. Test commands and results (4 Dec 2026)
+## 3. Test commands and results (4 Dec 2026; current totals in §15)
 | Command | Result |
 |---|---|
 | `npx tsc --noEmit` | 0 errors |
@@ -59,7 +59,7 @@ Coingecko: 4–8 calls per check (8 only with ≥ 150 removal events); research 
 SECURITY.md. No secret in the repo, its history or the client bundles (T-14). Webhook auth, schema validation, dedupe, size caps, budgets, constant-time compares, XSS-safe rendering (E2E), privacy defaults (Telegram unlisted).
 
 ## 9. Remaining limitations
-- No mainnet receipt; no social research corpus; no independent reviewer or users; no real-group Telegram test.
+- No social research corpus; no independent reviewer or users; no real-group Telegram test (private chat tested by the owner; see §15).
 - Coingecko API terms unread (Cloudflare challenge); exports exclude raw values as a precaution.
 - Card removal/redaction is a manual operator action (delete rows; the onchain hash stays). No self-service removal flow.
 - Token confirmation is shown on ambiguity and on the card (name, logo, mint), not as a mandatory step for every check.
@@ -67,7 +67,7 @@ SECURITY.md. No secret in the repo, its history or the client bundles (T-14). We
 - Ledger aggregation loads up to 5,000 cards in memory (disclosed on the page); fine at hackathon scale.
 
 ## 10. Owner-action blockers
-OWNER_ACTIONS.md #1–#8.
+OWNER_ACTIONS.md (current list; the mainnet funding item is done).
 
 ## 11. Score against the 100-point rubric (evidence only)
 | Criterion | Max | Score | Why not full |
@@ -129,3 +129,17 @@ OWNER_ACTIONS.md #1–#8.
 | 7 | Mainnet, Telegram groups, API terms, usability | **Blocked (owner):** mainnet signer 0 SOL; real-group test needs a group admin; the Coingecko API terms page sits behind a browser check (not bypassed); usability needs independent people. | OWNER_ACTIONS.md #1–#8 |
 | 8 | Drained-pool reproduction + demo | Done. RPC-confirmed, demo card and re-check, receipts finalized. | `2d122a7`; RESEARCH.md Finding 3; DEMO.md backup case |
 | 9 | FINAL_AUDIT updated with verifiable evidence | Done (this section, §3–6, §11–12). | — |
+
+## 15. Since the validation pass (5 Dec 2026)
+| Area | What changed | Evidence |
+|---|---|---|
+| Receipts | Receipt wallet funded; production switched to mainnet. Two receipts verified FINALIZED by the CLI against Solana directly; the in-browser verifier works on mainnet through a read-only RPC relay (three read methods) because public mainnet RPC refuses browsers. | `01M92DTT2EBVP62N596RZW485N`, `01M92DSYSMDRQCRKKHA0HKJ0MY`; VALIDATION T-11b; e2e relay allowlist test |
+| Rules 2.2.0 | R-MCAP (market cap / FDV, judged against the 7-day range), R-AGE (token age from the earliest listed pool), R-GRAD (launchpad graduation). Existing rules unchanged; METHODOLOGY amendment A3 written before any corpus item. | golden.test (22 new cases), market-extract.test, live production checks on 3 tokens (VALIDATION T-17) |
+| Extraction | A bare "1 million" is not a market cap; sentences about "the other variant / the original" are ambiguous; text with no onchain claims shows "nothing checkable" and off-chain statements are no longer counted as claims tested. | tests; the user's real sentence on production |
+| Links | Token or pool addresses inside pasted links are resolved to the token; several addresses for one token are one token; venue label (launched on / trades on / graduated). | resolve.test; production runs (VALIDATION T-18) |
+| Wallet | Read-only wallet connect (Wallet Standard), holdings, token case files, `/check <address>` case file in Telegram. | wallet.test, telegram-route.test, e2e |
+| Telegram | `/start` menu with three inline buttons and callbacks; the production webhook only delivered `message` (button presses would never have arrived) and now also delivers `callback_query` and points at the production URL; every Can't verify line says why. | tgbot.test, telegram-route.test (real route, fake Telegram), telegram-setup.test; the owner confirmed `/start`, buttons and `/check <address>` in a private chat |
+| Design and accessibility | New design; axe-core 0 violations on 7 pages × 2 viewports; no sideways overflow on phones. | validation/axe-2026-12-05.json |
+| Tests | **253 unit and integration tests, 22 Playwright tests**, all passing; CI green on each code commit. | `npx vitest run`, `npx playwright test` |
+
+**Score:** unchanged at **75/100**. The new features raise capability but not the evidence the rubric asks for: still no social corpus with measured precision, recall and agreement, no independent reviewer, no independent users, no real-group Telegram test and no external audit. Those are the owner actions, and they are what would move the score.

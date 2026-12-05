@@ -2,7 +2,7 @@
 
 Only real results are recorded here. "Not run" means not run.
 
-Current status: 4 Dec 2026, rules **2.0.0**, commit after `0c3ca32`. Founder-run unless stated; nothing here is independent.
+Current status: 5 Dec 2026, rules **2.2.0**. Founder-run unless stated; nothing here is independent.
 
 | ID | Status | Evidence |
 |---|---|---|
@@ -14,7 +14,7 @@ Current status: 4 Dec 2026, rules **2.0.0**, commit after `0c3ca32`. Founder-run
 | T-01 input validation | **Pass** | unit (input.test) + e2e (400/413/404) + production |
 | T-02 extraction eval (P/R) | **Blocked** on X3 | method fixed in METHODOLOGY §B6 |
 | T-03 injection / adversarial | **Pass** (unit) | 19 adversarial extraction cases (patterns.test), guard tests (openai.test), live injection run (4 Dec): no fake claim |
-| T-04 rule boundaries | **Pass** | rules.test (every bound ± epsilon, both freshness directions), golden.test pins 2.0.0 |
+| T-04 rule boundaries | **Pass** | rules.test (every bound ± epsilon, both freshness directions); golden.test pins 2.0.0 behaviour (record), 2.1.0 (R-LIQ-LOCK) and 2.2.0 (R-MCAP, R-AGE, R-GRAD: 22 cases) |
 | T-06 live parse | **Pass** | 3 Dec (v1 parser); v2 parser exercised live by production checks on 4 Dec |
 | T-07 failure injection | **Pass** | check.test: 429/500 on every Coingecko call → only Can't verify |
 | T-08 XSS E2E | **Pass** | Playwright desktop + mobile: payload rendered as text, no script ran |
@@ -22,13 +22,19 @@ Current status: 4 Dec 2026, rules **2.0.0**, commit after `0c3ca32`. Founder-run
 | T-10 timing | **Pass** | production, 4 checks: verdicts 2.0–4.6 s (median 2.9 s); receipt finalized 4.1–6.2 s (target median ≤ 8 s) |
 | T-11 receipt + Verify | **Pass on devnet** | v2 receipt `01M914DSB8S5G6DQPJFM37J4KH`: CLI 12/12 steps FINALIZED; v1 receipt `01M90QV41MJSZSJRRWD9W2XQ8V`: 11/11 FINALIZED; verify.test: tampered/failed/wrong signer/wrong network/wrong program → Mismatch. **Mainnet: blocked** (OWNER_ACTIONS #1) |
 | T-12 wording | **Pass** (automated) | unit assertion: no "scam"/"rug" in any rule output; human checklist not run |
-| T-13 real Telegram group | **Blocked** (owner): /start menu, 3 buttons and /check to be tried by a person in a private chat and the group; webhook now delivers callback_query (5 Dec) | webhook auth 401 on bad secret: pass; update dedupe: unit pass |
-| T-14 secrets | **Pass** | gitleaks 8.24.3 full history (35 commits) clean; production client bundles: 0 hits for 7 secrets |
+| T-13 real Telegram group | **Partly passed; the group test is the owner's** | 5 Dec: the owner used the bot in a private chat: `/start`, the buttons, `/check <address>` returned the real case file. Webhook auth 401 on a bad secret, update dedupe, menu and callbacks tested against the real route with a fake Telegram (telegram-route.test). The Vett group and `/check` as a reply remain OWNER_ACTIONS #4 |
+| T-14 secrets | **Pass** | gitleaks 8.30.0 (scoped allowlist) full history clean; production client bundles: 0 hits for 7 secrets |
 | T-15 independent users | **Blocked** (owner) | OWNER_ACTIONS #5 |
 | Receipt concurrency | **Pass** | 10 concurrent ensureReceipt → 1 broadcast (Postgres) |
 | Migrations | **Pass** | PGlite: fresh + v1→v2 upgrade with live-like rows; production applied 1, 2 (build log 4 Dec) |
 
-Totals: **158** unit/integration tests, **12** Playwright tests, all passing (4 Dec 2026). Fixtures are synthetic (built from documented response shapes) unless marked live.
+| T-11b mainnet receipt | **Pass** | 5 Dec: `01M92DTT2EBVP62N596RZW485N` (tx `4smNchhK…PidA4k`) and `01M92DSYSMDRQCRKKHA0HKJ0MY` (tx `4D3qE2oN…nhDQ`): CLI 12/12 FINALIZED on mainnet genesis; browser "Break it": untouched verifies, 4 tampers caught |
+| T-16 wallet case files | **Pass** (automated), real extension not tested | wallet.test (parsing, pricing, partial-RPC refusal), e2e (picker, validation, dialog), live reads of three real public wallets (500–1,700 ms); a wallet extension in a real browser is OWNER_ACTIONS #5 |
+| T-17 rules 2.2.0 live | **Pass** | 5 Dec on production with the real extractor: market cap, age and graduation checked on 3 real tokens; the user's real sentence ("the other variant … at 1 million") gets no verdict |
+| T-18 links and pools | **Pass** | resolve.test; production: a pool-address link, a Pump.fun link plus a pool link for the same token, a link in the address field, and a non-token address (refused) |
+| T-19 accessibility | **Pass** (automated) | axe-core 4.14: 0 violations on 7 pages × desktop and mobile (validation/axe-2026-12-05.json); no manual screen-reader test |
+
+Totals: **253** unit/integration tests and **22** Playwright tests, all passing (5 Dec 2026). Fixtures are synthetic (built from documented response shapes) unless marked live.
 
 ## History (rules 1.0.0 era, kept for the record)
 ## X1 notes (founder-run)
