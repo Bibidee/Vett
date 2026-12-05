@@ -40,11 +40,11 @@ export function normalize(c: Claim): Claim {
       break;
     }
     case "market_cap":
-      x.unit = "usd"; x.operator ??= "~";
+      x.unit = "usd"; if (!x.operator || x.operator === "=") x.operator = "~"; // a stated market value is read as approximate
       x.proposition = `Market cap / FDV ${OPW[x.operator]} ${usdFmt(x.value ?? 0)}`;
       break;
     case "token_age":
-      x.unit = "hours"; x.operator ??= "~";
+      x.unit = "hours"; if (!x.operator || x.operator === "=") x.operator = "~";
       x.proposition = x.operator === ">=" || x.operator === ">" ? `Token at least ${hoursFmt(x.value ?? 0)} old` : x.operator === "<=" || x.operator === "<" ? `Token no more than ${hoursFmt(x.value ?? 0)} old` : `Token launched about ${hoursFmt(x.value ?? 0)} ago (earliest listed pool)`;
       break;
     case "graduated":

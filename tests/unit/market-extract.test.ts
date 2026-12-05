@@ -20,6 +20,14 @@ describe("number and age reading", () => {
   });
 });
 
+describe("operators for market claims", () => {
+  it("'=' from an extractor is read as approximate", async () => {
+    const { normalize } = await import("@/lib/extract/normalize");
+    expect(normalize({ type: "market_cap", operator: "=", value: 1_000_000, unit: null, authority: null, span: "market cap is $1M" }).operator).toBe("~");
+    expect(normalize({ type: "token_age", operator: "=", value: 2, unit: null, authority: null, span: "launched 2 hours ago" }).operator).toBe("~");
+  });
+});
+
 describe("market claims (patterns)", () => {
   it("market cap with words and amounts", () => {
     const [a] = one("Market cap is $1.5M already", "market_cap");
