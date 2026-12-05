@@ -3,6 +3,7 @@
 **Live:** https://the-vett.vercel.app · @VettCheckBot · rules 2.2.0 · receipts v2 on devnet.
 
 **Done**
+- 5 Dec: rules 2.2.0 (market cap / FDV, token age, graduation: any launchpad Coingecko indexes); paste links (Pump.fun, Axiom, Dexscreener, GMGN, Birdeye, Solscan, Fomo or any text with a token or pool address); venue label (launched on / trades on / graduated). 216 unit tests, 22 e2e.
 - 5 Dec: wallet case files (Wallet Standard connect: Phantom, Solflare, Backpack, any registered wallet; mobile links; paste-address), token case files, redesign, dot-matrix hero from real data, "Break it" tamper lab, mainnet browser-verification relay. 175 unit tests, 18 e2e, axe 0 violations on 7 pages × 2 viewports.
 - Audit (AUDIT.md) and full remediation of critical/high findings: rules 2.0.0, semantic extraction + guard, strict evidence, token identification.
 - Provenance (promotions, source kinds, unlisted), Claim History (/p/{id}, recheck), Shill Ledger v2 (cohorts, dedupe, denominators, CI, CSV/JSON).
