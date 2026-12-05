@@ -52,6 +52,9 @@ All calls are server-side with the key in the `x-cg-pro-api-key` header: 4–8 p
 - **Evidence:** mainnet `getAccountInfo(jsonParsed, finalized)` is authoritative for mint and freeze authority; SPL Token and Token-2022 owners are validated, and Token-2022 extensions are surfaced as limitations.
 - **Receipts:** SPL Memo transactions from a dedicated memo-only signer listed in `lib/signers.ts`. The atomic lease and stored signature mean no double sends. Verification checks cluster genesis, success, program id, memo, signer and finality.
 
+## Telegram bot (@VettCheckBot)
+Webhook only (`POST /api/telegram`, secret-token header, one processing per `update_id`). Commands: `/start` (welcome and inline menu: **Check a Token Promotion**, **How Vett Works**, **Visit Vett Website**) and `/check` (reply to a promotion, or `/check <promotion text>`; the address or a Pump.fun / Axiom / Dexscreener / GMGN link can be in the text). Button presses edit the menu message in place; stale or invalid buttons get a short notice; in private chats stray messages get a one-line guide, in groups ordinary chat is never answered. Operator endpoint `GET/POST /api/telegram/setup` (admin header) shows the webhook status and sets the command list and `allowed_updates` (the webhook must deliver `callback_query`). Code: `lib/tgbot.ts` (menu and callbacks), `lib/telegram.ts` (card text, `/check` parsing), `app/api/telegram/`.
+
 ## Product surfaces
 `/` wallet connect + check a promo + tamper lab · `/w/{address}` wallet case files · `/t/{mint}` token case file · `/c/{id}` verdict card (says vs shows, evidence, limitations, receipt, verify, share, recheck) · `/p/{promotionId}` Claim History (every immutable check plus what changed) · `/ledger` Shill Ledger (cohorts, dedupe, denominators, intervals, JSON/CSV) · `/method` rules and limits · @VettCheckBot (reply `/check` to a promotion).
 

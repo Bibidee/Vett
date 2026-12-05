@@ -9,6 +9,7 @@ import { TG_LIMIT, limited } from "@/lib/ratelimit";
 import { overBudget, readJson, secretEq } from "@/lib/security";
 import { deps, store } from "@/lib/services";
 import { LIMIT_MSG, USAGE, parseCommand, renderCard } from "@/lib/telegram";
+import { handleUi, isCheckCommand } from "@/lib/tgbot";
 import { publicCheck } from "@/lib/view";
 
 export const maxDuration = 60;
@@ -22,7 +23,16 @@ const UpdateSchema = z.object({
     text: z.string().max(4096).optional(),
     reply_to_message: z.object({ message_id: z.number().int(), text: z.string().max(4096).optional(), caption: z.string().max(4096).optional() }).optional(),
   }).optional(),
+  /** Presses of the inline menu buttons. `message` is absent for inline-mode messages, which Vett does not send. */
+  callback_query: z.object({
+    id: z.string().max(128),
+    data: z.string().max(64).optional(),
+    message: z.object({ message_id: z.number().int(), chat: z.object({ id: z.number().int(), type: z.string() }) }).optional(),
+  }).optional(),
 }).passthrough();
+
+/** Menu UI throttle per chat (hourly): generous for people, a ceiling for floods. /check has its own limit below. */
+const UI_LIMIT = 60;
 
 export async function POST(req: Request) {
   if (!secretEq(req.headers.get("x-telegram-bot-api-secret-token"), env.tgSecret)) return new NextResponse("unauthorized", { status: 401 });
@@ -33,7 +43,26 @@ export async function POST(req: Request) {
   // Telegram retries webhooks; each update_id is processed once (A-19).
   if (!(await store().firstSeen(upd.update_id))) return NextResponse.json({ ok: true, duplicate: true });
   const m = upd.message;
-  if (!m?.text || !/^\/check(@\w+)?(\s|$)/i.test(m.text)) return NextResponse.json({ ok: true });
+  // Everything except /check (the /start menu, button presses, nudges in private chats) is the UI layer. /check is unchanged below.
+  if (!upd.callback_query && !m) return NextResponse.json({ ok: true }); // other update types (edits, channel posts…) are ignored
+  if (upd.callback_query || !isCheckCommand(m?.text)) {
+    after(async () => {
+      try {
+        const api = new Bot(env.tgToken).api;
+        await handleUi(upd, {
+          api: {
+            sendMessage: (c, t, o) => api.sendMessage(c, t, o as never),
+            editMessageText: (c, i, t, o) => api.editMessageText(c, i, t, o as never),
+            answerCallbackQuery: (id, o) => api.answerCallbackQuery(id, o),
+          },
+          site: env.baseUrl || "https://the-vett.vercel.app",
+          allow: async (chatId) => !(await limited(store(), `tgui:${chatId}`, UI_LIMIT)),
+        });
+      } catch (e) { console.error(JSON.stringify({ stage: "telegram-ui", level: "error", err: e instanceof Error ? e.message : "unknown" })); }
+    });
+    return NextResponse.json({ ok: true });
+  }
+  if (!m?.text) return NextResponse.json({ ok: true });
 
   const bot = new Bot(env.tgToken);
   const chat = m.chat.id;

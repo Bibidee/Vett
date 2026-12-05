@@ -49,4 +49,4 @@
 Coingecko calls per check: 4 typical (info, pools, pool, OHLCV) plus 1–4 liquidity-event pages on PumpSwap / Meteora DAMM v2 pools, so 4–8 (8 only with ≥ 150 removal events). Production timing over 4 checks: verdicts in 2.0–4.6 s (median 2.9 s), receipt finalized on devnet in 4.1–6.2 s.
 
 ## Deployment
-Vercel project `vett` (production branch `main`, previews from branches; previews behind Vercel login). The build runs `scripts/migrate.mjs` (idempotent, additive migrations) before `next build`. Neon Postgres via the Vercel integration. Telegram webhook → `/api/telegram` with `secret_token`.
+Vercel project `vett` (production branch `main`, previews from branches; previews behind Vercel login). The build runs `scripts/migrate.mjs` (idempotent, additive migrations) before `next build`. Neon Postgres via the Vercel integration. Telegram webhook → `/api/telegram` with `secret_token` (messages and inline-button callbacks; `/check` runs the check pipeline, `/start` and buttons are the menu in `lib/tgbot.ts`). `/api/telegram/setup` is operator-only (webhook status, command list, `allowed_updates`).

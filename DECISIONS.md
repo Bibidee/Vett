@@ -60,3 +60,10 @@ Format: date · decision · reason.
 ## 5 Dec 2026 — Links and venue label
 - Links are never fetched: Vett reads base58 addresses out of the pasted text, then asks Solana RPC whether each is a mint and Coingecko to turn a pool/pair address into its base token. This works for any app (Axiom, Fomo, Pump.fun, Dexscreener…) without per-site code or scraping, and cannot be turned into a request to an arbitrary URL.
 - The venue label uses Coingecko's DEX ids: the earliest listed pool's id is where the token launched, the main pool's id is where it trades, launchpad details say whether it graduated. Unknown ids are shown as Coingecko names them.
+
+## 5 Dec 2026 — Telegram /start menu
+- The menu is stateless: /start always sends the same welcome (first-time and returning users alike); nothing about users is stored. Buttons edit the menu message in place so chats stay clean.
+- Callback data is `v1:<action>` with a whitelist; anything else is answered with a notice and ignored. Every press is answered so Telegram's spinner never hangs.
+- Private chats get a one-line guide for stray messages; groups are never answered unless the message is /start or /check, so the bot cannot be noisy in the existing group.
+- Only three buttons because those are the Telegram-facing features that exist; web-only features (wallet case files, Ledger) are reachable from the website button.
+- `/api/telegram/setup` exists so the bot token never has to leave Vercel: it reports webhook status and applies `setMyCommands` and `allowed_updates`.
