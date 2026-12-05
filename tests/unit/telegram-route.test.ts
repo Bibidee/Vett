@@ -155,6 +155,7 @@ describe("/check with only an address or link (the token case file)", () => {
     expect(out).toContain("Vett case file:");
     expect(out).toContain("not claims anyone made about it");
     expect(out.match(/Can’t verify ·/g)).toHaveLength(7); // all seven promises, here Can't verify because the fake evidence is unavailable
+    expect(out).toContain("(Data unavailable)"); // every Can't verify line says why
     expect(out).toContain(`https://the-vett.vercel.app/t/${ADDR}`);
     expect(out).toContain("On-chain data powered by Coingecko API");
     expect(ran).toHaveLength(0); // no promotion check, nothing stored, nothing sealed

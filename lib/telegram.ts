@@ -1,5 +1,5 @@
 import type { PublicCheck } from "./view";
-import { ICON as PICON, WORD as PWORD, shows, short, venueLine } from "./present";
+import { ICON as PICON, REASONS, WORD as PWORD, shows, short, venueLine } from "./present";
 import { addressesIn } from "./input";
 import type { CaseFacts, CaseLine } from "./casefile";
 import { timingSafeEqual } from "node:crypto";
@@ -17,7 +17,9 @@ export const LIMIT_MSG = "Limit reached for this chat (10 checks per hour). Try 
 const ICON = { supported: "✓", contradicted: "×", cant_verify: "?" } as const;
 const WORD = { supported: "Supported", contradicted: "Contradicted", cant_verify: "Can’t verify" } as const;
 
-const brief = (c: PublicCheck["claims"][number]) => shows(c);
+/** A Can't verify line says why ("Between rule thresholds", "Pool list may be incomplete"…), so a number next to it is never a puzzle. */
+const why = (verdict: string, reason: string) => (verdict === "cant_verify" ? ` (${REASONS[reason] ?? reason})` : "");
+const brief = (c: PublicCheck["claims"][number]) => `${shows(c)}${why(c.verdict, c.reason)}`;
 
 /** Compact plain-text card: header, up to 8 claim lines, link, attribution (UI-04). Plain text so promotion text can't inject markup. */
 export function renderCard(c: PublicCheck, baseUrl: string): string {
@@ -66,7 +68,7 @@ export function renderCaseFile(token: string, f: CaseFacts, lines: CaseLine[], r
     "No promotion text was given, so these are the seven promises most promotions make, tested against the token's data. They are not claims anyone made about it.",
     "",
   ];
-  for (const l of lines) out.push(`${PICON[l.result.verdict]} ${PWORD[l.result.verdict]} · ${l.says} · ${shows({ actual: l.result.actual, reason: l.result.reason } as never)}`);
+  for (const l of lines) out.push(`${PICON[l.result.verdict]} ${PWORD[l.result.verdict]} · ${l.says} · ${shows({ actual: l.result.actual, reason: l.result.reason } as never)}${why(l.result.verdict, l.result.reason)}`);
   out.push("", `Market cap/FDV ${money(f.marketCapUsd ?? f.fdvUsd)} · Liquidity ${money(f.listedReserveUsd)} · Holders ${f.holders === null ? "—" : f.holders.toLocaleString("en-US")}`);
   const venue = venueLine(f.venue); if (venue) out.push(venue);
   out.push(`Data read ${new Date(f.readAt).toUTCString().slice(5, 22)} UTC · rules v${rulesVersion}`, `${baseUrl}/t/${token}`, "On-chain data powered by Coingecko API · Point-in-time data, not investment advice");
