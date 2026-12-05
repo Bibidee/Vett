@@ -207,13 +207,13 @@ input.mono { font: 14px/1.4 var(--mono); }
 .bar { display: flex; height: 6px; } .bar i { display: block; height: 100%; transition: flex-grow .8s var(--ease); } .bar .ok { background: var(--ok); } .bar .bad { background: var(--bad); } .bar .cv { background: #555a63; }
 .claims { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }
 .claim { overflow: hidden; }
-.claim > button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 34px 1fr auto; gap: 10px 16px; align-items: center; padding: 18px 20px; }
+.claim > button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px 16px; align-items: center; padding: 18px 20px; }
 .claim > button:hover { background: rgba(255,255,255,.02); }
 .claim > button:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
 .claim .num { font: 500 12px/1 var(--mono); color: var(--faint); }
 .claim .said { font: 500 22px/1.25 var(--sans); }
 .claim .shown { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 13.5px/1.4 var(--mono); color: var(--mid); }
-@media (min-width: 760px) { .claim > button { grid-template-columns: 34px 1.1fr auto 1fr 18px; } .claim .shown { grid-column: auto; justify-content: flex-end; text-align: right; } }
+@media (min-width: 760px) { .claim > button { grid-template-columns: 34px minmax(0, 1.1fr) auto minmax(0, 1fr) 18px; } .claim .shown { grid-column: auto; justify-content: flex-end; text-align: right; } }
 .lbl { font: 500 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); display: block; margin-bottom: 5px; }
 .chev { font: 18px/1 var(--mono); color: var(--faint); transition: transform .25s var(--ease); } [aria-expanded=true] .chev { transform: rotate(90deg); color: var(--signal); }
 .evidence { border-top: 1px dashed var(--line-2); padding: 18px 20px 20px 70px; background: rgba(0,0,0,.25); animation: drop .35s var(--ease) both; }
@@ -407,3 +407,8 @@ table.rules thead th { font: 500 11px/1 var(--mono); letter-spacing: .1em; text-
 
 .card-meta > * { overflow-wrap: anywhere; min-width: 0; }
 .tok { min-width: 0; } .tok .kpis { min-width: 0; } .kpi { min-width: 0; } .kpi b { overflow-wrap: anywhere; }
+
+.claim .said, .claim .prop, .claim .shown, .doc { overflow-wrap: anywhere; min-width: 0; }
+.nocheck { margin-top: 18px; padding: 22px; display: grid; gap: 10px; border-color: rgba(255,212,59,.25); }
+.nocheck b { font: 700 22px/1.2 var(--sans); letter-spacing: -.02em; } .nocheck p { margin: 0; color: var(--mid); max-width: 60ch; }
+.skipped { margin-top: 14px; padding: 14px 20px; } .skipped summary { cursor: pointer; font-weight: 600; } .skipped ul { margin: 12px 0 0; padding-left: 18px; color: var(--mid); display: grid; gap: 6px; overflow-wrap: anywhere; }

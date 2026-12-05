@@ -19,11 +19,15 @@ const brief = (c: PublicCheck["claims"][number]) => shows(c);
 
 /** Compact plain-text card: header, up to 8 claim lines, link, attribution (UI-04). Plain text so promotion text can't inject markup. */
 export function renderCard(c: PublicCheck, baseUrl: string): string {
-  const shown = c.claims.slice(0, 8);
-  const bad = c.claims.filter((x) => x.verdict === "contradicted").length;
-  const lines = [`Vett: ${c.claims.length} claim${c.claims.length === 1 ? "" : "s"} checked, ${bad} contradicted`, ""];
+  const checkable = c.claims.filter((x) => x.type !== "other");
+  const skipped = c.claims.length - checkable.length;
+  const shown = checkable.slice(0, 8);
+  const bad = checkable.filter((x) => x.verdict === "contradicted").length;
+  const lines = checkable.length
+    ? [`Vett: ${checkable.length} claim${checkable.length === 1 ? "" : "s"} checked, ${bad} contradicted`, ""]
+    : [`Vett: no checkable onchain claims found in this text${skipped ? ` (${skipped} statement${skipped === 1 ? "" : "s"} about price, hype or news are not checkable)` : ""}.`, `Token case file (common promises tested against the data): ${baseUrl}/t/${c.tokenAddress}`];
   for (const x of shown) lines.push(`${ICON[x.verdict]} ${WORD[x.verdict]} · ${x.span.slice(0, 60)} · ${brief(x)}`);
-  if (c.claims.length > shown.length) lines.push(`+${c.claims.length - shown.length} more claims on the web`);
+  if (checkable.length > shown.length) lines.push(`+${checkable.length - shown.length} more claims on the web`);
   const at = c.checkedAt ?? c.createdAt;
   lines.push("", `Data read ${at ? new Date(at).toUTCString().slice(5, 22) + " UTC" : "at check time"} · rules v${c.rulesVersion}${c.provenance?.visibility === "unlisted" ? " · unlisted card (link only)" : ""}`);
   lines.push(`${baseUrl}/c/${c.id}`, "On-chain data powered by Coingecko API · Point-in-time data, not investment advice");

@@ -58,19 +58,22 @@ export function CardView({ initial, url }: { initial: PublicCheck; url: string }
     return () => clearInterval(t);
   }, [c.id, c.status, c.receipt.status]);
 
-  const segs = segments(c.text, c.claims.map((x) => x.span));
+  // Off-chain statements (price talk, hype, news) are listed apart: they are not claims and never get a verdict stamp.
+  const chk = c.claims.map((x, i) => ({ x, i })).filter((e) => e.x.type !== "other");
+  const skipped = c.claims.filter((x) => x.type === "other");
+  const segs = segments(c.text, chk.map((e) => e.x.span));
   const n = { supported: 0, contradicted: 0, cant_verify: 0 };
-  c.claims.forEach((x) => n[x.verdict]++);
-  const total = c.claims.length || 1;
+  chk.forEach((e) => n[e.x.verdict]++);
+  const total = chk.length || 1;
   const recheck = `/?text=${encodeURIComponent(c.text)}&token=${c.tokenAddress}#check`;
-  const title = `${c.claims.length} claim${c.claims.length === 1 ? "" : "s"} checked: ${n.contradicted} contradicted`;
+  const title = chk.length ? `${chk.length} claim${chk.length === 1 ? "" : "s"} checked: ${n.contradicted} contradicted` : "No checkable onchain claims found";
   const share = (tpl: string) => tpl.replace("{u}", encodeURIComponent(url)).replace("{t}", encodeURIComponent(`${title} · checked with Vett`));
 
   return (
     <div style={{ maxWidth: 900, margin: "0 auto" }}>
       <header className="card-hero">
         <span className="eyebrow">Vett check · {settled ? `rules v${c.rulesVersion}` : "running"}</span>
-        <h1 className="card-title">{c.status === "failed" ? "Check failed" : settled ? <>{n.contradicted ? <><em style={{ color: "var(--bad)" }}>{n.contradicted}</em> of {c.claims.length} claims contradicted</> : <>{n.supported} of {c.claims.length} claims <em>supported</em></>}</> : "Checking…"}</h1>
+        <h1 className="card-title">{c.status === "failed" ? "Check failed" : settled ? chk.length === 0 ? <>No <em>checkable claims</em> found</> : <>{n.contradicted ? <><em style={{ color: "var(--bad)" }}>{n.contradicted}</em> of {chk.length} claims contradicted</> : <>{n.supported} of {chk.length} claims <em>supported</em></>}</> : "Checking…"}</h1>
         <div className="card-meta">
           <span>token <a href={solscan("token", c.tokenAddress, "mainnet-beta")}>{short(c.tokenAddress, 6)}</a></span>
           {c.pool.address && <span>pool <a href={`https://www.geckoterminal.com/solana/pools/${c.pool.address}`}>{short(c.pool.address)}</a>{c.pool.dex ? ` · ${c.pool.dex}` : ""}</span>}
@@ -94,9 +97,9 @@ export function CardView({ initial, url }: { initial: PublicCheck; url: string }
         <div className="panel-head"><span className="eyebrow">The promo says</span><span className="small mono">{c.text.length} chars</span></div>
         <div className="panel-body">
           <p className="doc">{segs.map((s, i) => s.claim === null ? <span key={i}>{s.text}</span>
-            : <span key={i} className={`hl ${settled ? c.claims[s.claim]?.verdict : ""}`}>{s.text}<sup>{s.claim + 1}</sup></span>)}</p>
+            : <span key={i} className={`hl ${settled ? chk[s.claim]?.x.verdict : ""}`}>{s.text}<sup>{s.claim + 1}</sup></span>)}</p>
         </div>
-        {settled && <>
+        {settled && chk.length > 0 && <>
           <div className="bar" aria-hidden><i className="ok" style={{ flexGrow: n.supported / total }} /><i className="bad" style={{ flexGrow: n.contradicted / total }} /><i className="cv" style={{ flexGrow: n.cant_verify / total }} /></div>
           <div className="score" aria-label="Verdict totals">
             <div className="ok"><b>{n.supported}</b><span className="small">✓ Supported</span></div>
@@ -112,14 +115,21 @@ export function CardView({ initial, url }: { initial: PublicCheck; url: string }
         </ol>
       )}
       {c.status === "failed" && <div className="banner" role="alert">{ERR[c.errorCode ?? ""] ?? "The check could not be completed."} <Link href={recheck}>Try again</Link></div>}
+      {settled && chk.length === 0 && (
+        <section className="panel nocheck" aria-label="No checkable claims">
+          <b>Nothing here that onchain data can check.</b>
+          <p>Vett checks factual claims about a token: liquidity locked or pulled, mint and freeze authority, developer and top-holder share, holder count. {skipped.length ? `It found ${skipped.length} statement${skipped.length === 1 ? "" : "s"} about price, hype or news, which no onchain data can confirm or deny, so ` : "So "}no verdict is given. That is not a clean bill of health for the token.</p>
+          <div className="actions"><Link className="btn primary" href={`/t/${c.tokenAddress}`}>Open this token’s case file</Link><Link className="btn" href={recheck}>Edit the text and re-check</Link></div>
+        </section>
+      )}
       {settled && c.partial && <div className="banner info" role="status">Partial result: some data could not be read, so those claims show Can’t verify. Re-check to try again.</div>}
 
       {settled && (
         <ol className="claims" aria-label="Claims and evidence">
-          {c.claims.map((cl, i) => (
+          {chk.map(({ x: cl, i }, pos) => (
             <li key={i} className="panel claim">
               <button aria-expanded={open === i} aria-controls={`ev${i}`} onClick={() => setOpen(open === i ? null : i)}>
-                <span className="num">{String(i + 1).padStart(2, "0")}</span>
+                <span className="num">{String(pos + 1).padStart(2, "0")}</span>
                 <span><span className="lbl">Says{cl.modality && cl.modality !== "asserted" ? ` · ${MODALITY[cl.modality] ?? cl.modality}` : ""}</span><span className="said">“{cl.span}”</span>
                   {cl.proposition && cl.type !== "other" && <span className="prop">Read as: {cl.proposition}</span>}</span>
                 <span className={`stamp land ${cl.verdict}`} style={{ animationDelay: `${150 + i * 90}ms` }}>{ICON[cl.verdict]} {WORD[cl.verdict]}</span>
@@ -143,6 +153,13 @@ export function CardView({ initial, url }: { initial: PublicCheck; url: string }
             </li>
           ))}
         </ol>
+      )}
+
+      {settled && skipped.length > 0 && (
+        <details className="panel skipped">
+          <summary>{skipped.length} statement{skipped.length === 1 ? "" : "s"} not checked <span className="small">(price, hype or news: no onchain data can confirm or deny them)</span></summary>
+          <ul>{skipped.map((x, k) => <li key={k}>“{x.span}”</li>)}</ul>
+        </details>
       )}
 
       {settled && (

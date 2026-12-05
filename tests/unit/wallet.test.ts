@@ -56,3 +56,32 @@ describe("case file", () => {
     expect(caseLines(e).every((l) => l.result.verdict === "cant_verify")).toBe(true);
   });
 });
+
+import { countVerdicts } from "@/lib/store";
+import { renderCard } from "@/lib/telegram";
+import { validateClaims } from "@/lib/extract/validate";
+import type { Card } from "@/lib/card";
+import type { PublicCheck } from "@/lib/view";
+
+describe("off-chain statements are not claims", () => {
+  const cl = (type: string, verdict: string) => ({ type, verdict }) as never;
+  it("countVerdicts ignores type other", () => {
+    const card = { claims: [cl("other", "cant_verify"), cl("other", "cant_verify"), cl("holder_count", "contradicted")] } as unknown as Card;
+    expect(countVerdicts(card)).toEqual({ supported: 0, contradicted: 1, cant_verify: 0 });
+  });
+  it("a bare contract address is dropped, a real statement is kept", () => {
+    const text = "so I’m bidding this.\n\nBrxRVyUPcUwiJ7QJUMmZJYMkSe8Evdq2wD8XuiGPpump";
+    const raw = { claims: [{ type: "other", span: "BrxRVyUPcUwiJ7QJUMmZJYMkSe8Evdq2wD8XuiGPpump" }, { type: "other", span: "so I’m bidding this" }] };
+    const r = validateClaims(raw, text);
+    expect(r.claims.map((c) => c.span)).toEqual(["so I’m bidding this"]);
+    expect(r.dropped).toBe(1);
+  });
+  it("Telegram card says nothing was checkable instead of stamping each sentence", () => {
+    const c = { id: "01M0000000000000000000000X", tokenAddress: MINT_A, createdAt: "2026-12-05T00:00:00Z", checkedAt: "2026-12-05T00:00:00Z", rulesVersion: "2.1.0", provenance: { visibility: "public" },
+      claims: [{ type: "other", span: "Elon responded to quantum memes", verdict: "cant_verify", reason: "OUT_OF_SCOPE", actual: null }] } as unknown as PublicCheck;
+    const t = renderCard(c, "https://x.test");
+    expect(t).toContain("no checkable onchain claims found");
+    expect(t).toContain(`https://x.test/t/${MINT_A}`);
+    expect(t).not.toContain("Can’t verify");
+  });
+});

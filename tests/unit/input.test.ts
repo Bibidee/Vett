@@ -45,7 +45,7 @@ describe("Telegram helpers (T-13 unit parts)", () => {
     expect(parseCommand({ text: "/check@vettbot" })).toBeNull();
   });
   it("card has attribution, link, <=8 lines of claims and no promoter data", () => {
-    const claims = Array.from({ length: 10 }, (_, i) => ({ type: "other", span: `claim ${i}`, operator: null, value: null, verdict: "cant_verify" as const, actual: null, rule: "R-SCOPE", reason: "OUT_OF_SCOPE", explanation: "", evidence: [] }));
+    const claims = Array.from({ length: 10 }, (_, i) => ({ type: "holder_count", span: `claim ${i}`, operator: null, value: null, verdict: "cant_verify" as const, actual: null, rule: "R-HOLD", reason: "STALE_OR_UNDATED", explanation: "", evidence: [] }));
     const out = renderCard({ id: "X", claims } as never, "https://v.example");
     expect(out).toContain("On-chain data powered by Coingecko API");
     expect(out).toContain("https://v.example/c/X");

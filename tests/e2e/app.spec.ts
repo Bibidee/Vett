@@ -97,3 +97,17 @@ test("read-only RPC relay: only verifier read methods pass", async ({ request })
   expect(g.status()).toBe(200);
   expect((await g.json()).result).toBe("5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d");
 });
+
+test("text with no onchain claims: no verdict stamps, no wide page, link to the case file", async ({ page }) => {
+  const text = "Elon responded to quantum memes, decode it yourself lol. So I'm bidding this.";
+  await page.goto("/");
+  await page.getByLabel("Promotion text").fill(text);
+  await page.getByLabel(/Token address/).fill(OTHER);
+  await page.getByRole("button", { name: /Check the claims/ }).click();
+  await page.waitForURL(/\/c\/[0-9A-Z]{26}$/, { timeout: 30_000 });
+  await expect(page.locator(".nocheck")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(".claim")).toHaveCount(0);
+  await expect(page.locator(".nocheck").getByRole("link", { name: /case file/ })).toHaveAttribute("href", `/t/${OTHER}`);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});

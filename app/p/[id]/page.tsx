@@ -56,7 +56,7 @@ export default async function History({ params }: { params: Promise<{ id: string
         <div className="panel-head"><span className="eyebrow">Every check (immutable, each with its own receipt)</span></div>
         <ul className="feed">
           {all.map((c) => {
-            const n = { supported: 0, contradicted: 0, cant_verify: 0 }; c.card?.claims.forEach((x) => n[x.verdict]++);
+            const n = { supported: 0, contradicted: 0, cant_verify: 0 }; c.card?.claims.forEach((x) => { if (x.type !== "other") n[x.verdict]++; });
             return (
               <li key={c.id} className="feed-row">
                 <Link className="q" href={`/c/${c.id}`}>{c.kind === "initial" ? "First check" : "Recheck"} · {utc(c.createdAt)}</Link>

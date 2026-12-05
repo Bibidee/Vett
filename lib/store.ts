@@ -62,7 +62,7 @@ export interface RecentCheck { id: string; inputText: string; tokenAddress: stri
 export interface LedgerRow { card: Card; checkId: string; promotionId: string; kind: "initial" | "recheck"; sourceKind: SourceKind; normFingerprint: string; createdAt: string }
 export const countVerdicts = (card: Card | null) => {
   const c = { supported: 0, contradicted: 0, cant_verify: 0 };
-  for (const x of card?.claims ?? []) c[x.verdict]++;
+  for (const x of card?.claims ?? []) if (x.type !== "other") c[x.verdict]++; // off-chain statements are not claims tested
   return c;
 };
 export type { EvidenceRef };

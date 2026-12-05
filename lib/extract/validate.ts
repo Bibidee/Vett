@@ -39,6 +39,7 @@ export function validateClaims(raw: unknown, text: string): { claims: Claim[]; d
     if (start === undefined || text.slice(start, start + d.span.length) !== d.span) start = text.indexOf(d.span);
     if (start < 0) { dropped++; continue; } // verbatim span rule (INV-01)
     const type = (CLAIM_TYPES as readonly string[]).includes(d.type) ? (d.type as Claim["type"]) : "other";
+    if (type === "other" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(d.span.trim())) { dropped++; continue; } // a bare address is not a statement
     out.push({
       type, operator: d.operator ?? null, value: d.value ?? null, unit: d.unit ?? null, authority: d.authority ?? null,
       span: d.span, start, end: start + d.span.length,

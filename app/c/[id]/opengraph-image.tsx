@@ -9,7 +9,7 @@ export const contentType = "image/png";
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const c = /^[0-9A-HJKMNP-TV-Z]{26}$/.test(id) ? await store().getCheck(id).catch(() => null) : null;
-  const claims = c?.card?.claims ?? [];
+  const claims = (c?.card?.claims ?? []).filter((x) => x.type !== "other");
   const n = { supported: 0, contradicted: 0, cant_verify: 0 };
   claims.forEach((x) => n[x.verdict]++);
   const rows = claims.slice(0, 4);
