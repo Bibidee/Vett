@@ -4,11 +4,13 @@ import { z } from "zod";
 import { newCheckId, runCheck } from "@/lib/check";
 import { env } from "@/lib/env";
 import { isQuoteToken } from "@/lib/evidence";
-import { parseAndResolve } from "@/lib/resolve";
+import { parseAndResolve, resolveAddresses } from "@/lib/resolve";
+import { caseFacts, caseLines } from "@/lib/casefile";
+import { UnsupportedToken } from "@/lib/evidence";
 import { TG_LIMIT, limited } from "@/lib/ratelimit";
 import { overBudget, readJson, secretEq } from "@/lib/security";
 import { deps, store } from "@/lib/services";
-import { LIMIT_MSG, USAGE, parseCommand, renderCard } from "@/lib/telegram";
+import { LIMIT_MSG, USAGE, parseCommand, renderCard, renderCaseFile } from "@/lib/telegram";
 import { handleUi, isCheckCommand } from "@/lib/tgbot";
 import { publicCheck } from "@/lib/view";
 
@@ -74,6 +76,22 @@ export async function POST(req: Request) {
     try {
       const cmd = parseCommand(m);
       if (!cmd) return void (await say(USAGE));
+      if (cmd.addressOnly) {
+        // /check <address or link> with no promotion text: the token's case file (the common promises tested against the data).
+        const r = await resolveAddresses(cmd.addresses ?? []);
+        if (!r.ok) return void (await say(r.error === "AMBIGUOUS_TOKEN" ? `That names more than one token. Send /check <address> with the one you mean:\n${r.candidates.join("\n")}\nOn-chain data powered by Coingecko API` : "That address is neither a token nor a pool Coingecko knows. Send /check <token address>.\nOn-chain data powered by Coingecko API"));
+        if (isQuoteToken(r.token)) return void (await say("SOL and stablecoins can't be checked.\nOn-chain data powered by Coingecko API"));
+        if (await limited(store(), `chat:${chat}`, TG_LIMIT)) return void (await say(LIMIT_MSG));
+        if (await overBudget(store(), "scans")) return void (await say("Vett has reached today's budget. Please try again tomorrow.\nOn-chain data powered by Coingecko API"));
+        const wait = await say("Opening the token's case file…\nOn-chain data powered by Coingecko API");
+        try {
+          const { evidence } = await deps().collect(r.token);
+          await bot.api.editMessageText(chat, wait.message_id, renderCaseFile(r.token, caseFacts(evidence), caseLines(evidence), env.rulesVersion, env.baseUrl || "https://the-vett.vercel.app"), { link_preview_options: { is_disabled: true } });
+        } catch (e) {
+          await bot.api.editMessageText(chat, wait.message_id, e instanceof UnsupportedToken ? "That token is the quote side of its main pool, so it can't be checked.\nOn-chain data powered by Coingecko API" : `The case file could not be read right now. Try again shortly, or open it on the web: ${env.baseUrl || "https://the-vett.vercel.app"}/t/${r.token}`, { link_preview_options: { is_disabled: true } });
+        }
+        return;
+      }
       const p = await parseAndResolve({ text: cmd.text, tokenAddress: cmd.token, confirmToken: Boolean(cmd.token), visibility: "unlisted", source: "telegram" });
       if (!p.ok && p.error === "NOT_A_TOKEN") return void (await say("That address is neither a token nor a pool Coingecko knows. Reply /check <token address>.\nOn-chain data powered by Coingecko API"));
       if (!p.ok && p.error === "AMBIGUOUS_TOKEN") return void (await say(`This promotion names more than one token. Reply /check <address> with the token you mean:\n${p.candidates.join("\n")}\nOn-chain data powered by Coingecko API`));

@@ -23,6 +23,14 @@ export async function toToken(addr: string, fetcher?: typeof fetch): Promise<Res
   return r.status === 200 && token && isSolanaKey(token) ? { token, via: "pool", from: addr } : null;
 }
 
+/** One token from several addresses (mints and/or pool addresses), or why not. Used where there is no promotion text. */
+export async function resolveAddresses(addrs: string[], fetcher?: typeof fetch): Promise<{ ok: true; token: string } | { ok: false; error: "NOT_A_TOKEN" } | { ok: false; error: "AMBIGUOUS_TOKEN"; candidates: string[] }> {
+  const res = (await Promise.all(addrs.slice(0, MAX_CANDIDATES).map((a) => toToken(a, fetcher)))).filter((x): x is Resolved => x !== null);
+  const distinct = [...new Set(res.map((x) => x.token))];
+  if (distinct.length === 0) return { ok: false, error: "NOT_A_TOKEN" };
+  return distinct.length > 1 ? { ok: false, error: "AMBIGUOUS_TOKEN", candidates: distinct } : { ok: true, token: distinct[0] };
+}
+
 export type ResolvedInput = ParsedInput | { ok: false; error: "NOT_A_TOKEN" };
 
 /** parseInput, then resolve pool addresses and merge addresses that point at one token. */

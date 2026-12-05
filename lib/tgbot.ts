@@ -25,6 +25,8 @@ export const CHECK_GUIDE = [
   "",
   "The token address (or a Pump.fun, Axiom, Dexscreener or GMGN link that contains it) can be in the text. You can also start with the address: /check <token address> <promotion text>.",
   "",
+  "No promotion text? Send /check <token address> on its own and Vett opens the token's case file: the seven promises most promotions make, tested against the data.",
+  "",
   "Vett reads the claims in the text and checks each one against onchain data. Hype, news and partnerships have no onchain evidence, so they get no verdict.",
   "On-chain data powered by Coingecko API",
 ].join("\n");

@@ -7,8 +7,8 @@ import { isAdmin } from "@/lib/security";
  * Operator-only (x-vett-admin header): shows how the Telegram webhook is configured and applies the two settings the
  * menu needs. The bot token and webhook secret stay on the server; the response contains neither.
  *   GET  -> webhook status (host and path of the URL, pending updates, last error, allowed_updates) and the command list
- *   POST -> sets the command list (/start, /check) and makes sure the webhook delivers `message` and `callback_query`
- *           updates, keeping the existing webhook URL.
+ *   POST -> sets the command list (/start, /check), points the webhook at PUBLIC_BASE_URL/api/telegram and makes sure it
+ *           delivers `message` and `callback_query` updates (same secret_token).
  * Telegram: when setWebhook omits allowed_updates the previous setting is kept, so it is always passed explicitly.
  */
 const COMMANDS = [
@@ -46,12 +46,19 @@ export async function POST(req: Request) {
     await bot.api.setMyCommands(COMMANDS);
     changes.push("commands set: /start, /check");
     const allowed = before.webhook.allowedUpdates;
-    if (before.webhook.configured && allowed.length > 0 && NEEDED.some((u) => !allowed.includes(u))) {
-      const info = await bot.api.getWebhookInfo();
-      await bot.api.setWebhook(info.url ?? "", { secret_token: env.tgSecret, allowed_updates: [...new Set([...allowed, ...NEEDED])] as never });
-      changes.push(`webhook allowed_updates extended to include ${NEEDED.filter((u) => !allowed.includes(u)).join(", ")}`);
-    } else if (!before.webhook.configured) changes.push("no webhook is configured: nothing changed there");
-    else changes.push("webhook already delivers message and callback_query updates");
+    const info = await bot.api.getWebhookInfo();
+    // The webhook must live on the production site (PUBLIC_BASE_URL), not on an old alias.
+    const desired = env.baseUrl.startsWith("https://") ? `${env.baseUrl}/api/telegram` : null;
+    const needsUpdates = allowed.length > 0 && NEEDED.some((u) => !allowed.includes(u));
+    const needsMove = Boolean(desired) && before.webhook.configured && info.url !== desired;
+    if (!before.webhook.configured) changes.push("no webhook is configured: nothing changed there");
+    else if (needsUpdates || needsMove) {
+      // Omitting allowed_updates keeps the previous setting (Telegram's default set when it was empty), so it is only passed when it changes.
+      const nextAllowed = needsUpdates ? [...new Set([...allowed, ...NEEDED])] : undefined;
+      await bot.api.setWebhook(needsMove ? (desired as string) : (info.url ?? ""), { secret_token: env.tgSecret, ...(nextAllowed ? { allowed_updates: nextAllowed as never } : {}) });
+      if (needsMove) changes.push(`webhook moved to ${desired}`);
+      if (needsUpdates) changes.push(`webhook allowed_updates extended to include ${NEEDED.filter((u) => !allowed.includes(u)).join(", ")}`);
+    } else changes.push("webhook already on the production URL and delivering message and callback_query updates");
     return NextResponse.json({ changes, after: await status(bot) });
   } catch (e) {
     return NextResponse.json({ error: "TELEGRAM_API_ERROR", detail: e instanceof Error ? e.message.replace(/bot\d+:[\w-]+/g, "bot<redacted>") : "unknown" }, { status: 502 });

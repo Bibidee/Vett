@@ -1,5 +1,7 @@
 import type { PublicCheck } from "./view";
-import { shows } from "./present";
+import { ICON as PICON, WORD as PWORD, shows, short, venueLine } from "./present";
+import { addressesIn } from "./input";
+import type { CaseFacts, CaseLine } from "./casefile";
 import { timingSafeEqual } from "node:crypto";
 
 /** Constant-time compare of the webhook secret header (T-13). */
@@ -9,7 +11,7 @@ export function secretOk(got: string | null, want: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export const USAGE = "Reply to a promotion with /check, or send /check <token address> followed by the promotion text.\nOn-chain data powered by Coingecko API";
+export const USAGE = "Reply to a promotion with /check, or send /check followed by the promotion text. Send /check <token address> on its own for the token's case file.\nOn-chain data powered by Coingecko API";
 export const LIMIT_MSG = "Limit reached for this chat (10 checks per hour). Try again later.\nOn-chain data powered by Coingecko API";
 
 const ICON = { supported: "✓", contradicted: "×", cant_verify: "?" } as const;
@@ -34,13 +36,39 @@ export function renderCard(c: PublicCheck, baseUrl: string): string {
   return lines.join("\n");
 }
 
-/** Pulls promotion text and token address from a /check message and its reply target. */
-export function parseCommand(msg: { text?: string; reply_to_message?: { text?: string; caption?: string } }): { text: string; token?: string } | null {
+/**
+ * Pulls promotion text and token address from a /check message and its reply target. When there is no promotion text, only
+ * an address or a link (`/check <address>`, `/check <pump.fun link>`, or /check replying to a bare address), the result is
+ * `addressOnly` with the addresses found: the bot answers with the token's case file instead of a usage line.
+ */
+export function parseCommand(msg: { text?: string; reply_to_message?: { text?: string; caption?: string } }): { text: string; token?: string; addressOnly?: boolean; addresses?: string[] } | null {
   const body = (msg.text ?? "").replace(/^\/check(@\w+)?/i, "").trim();
   const replied = msg.reply_to_message?.text ?? msg.reply_to_message?.caption ?? "";
   const addr = body.match(/^[1-9A-HJ-NP-Za-km-z]{32,44}\b/)?.[0];
   const rest = addr ? body.slice(addr.length).trim() : body;
   const text = replied || rest;
-  if (!text) return null;
+  const source = [body, replied].join(" ");
+  const bare = (replied || rest).replace(/https?:\/\/\S+/g, " ").replace(/[1-9A-HJ-NP-Za-km-z]{32,44}/g, " ").replace(/[^\p{L}\p{N}$]+/gu, "");
+  if (!text || bare.length < 4) {
+    const addresses = addressesIn(source);
+    return addresses.length ? { text: "", addressOnly: true, addresses, token: addr } : null;
+  }
   return { text: replied || rest || "", token: addr };
+}
+
+const money = (n: number | null) => (n === null ? "—" : n > 0 && n < 0.01 ? "< $0.01" : n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}k` : `$${n.toFixed(2)}`);
+
+/** Plain-text case file for `/check <address>`: the seven common promises tested against the data, with the facts and a link. */
+export function renderCaseFile(token: string, f: CaseFacts, lines: CaseLine[], rulesVersion: string, baseUrl: string): string {
+  const name = f.symbol ? `$${f.symbol}` : short(token, 6);
+  const out = [
+    `Vett case file: ${name}${f.name && f.name !== f.symbol ? ` (${f.name})` : ""}`,
+    "No promotion text was given, so these are the seven promises most promotions make, tested against the token's data. They are not claims anyone made about it.",
+    "",
+  ];
+  for (const l of lines) out.push(`${PICON[l.result.verdict]} ${PWORD[l.result.verdict]} · ${l.says} · ${shows({ actual: l.result.actual, reason: l.result.reason } as never)}`);
+  out.push("", `Market cap/FDV ${money(f.marketCapUsd ?? f.fdvUsd)} · Liquidity ${money(f.listedReserveUsd)} · Holders ${f.holders === null ? "—" : f.holders.toLocaleString("en-US")}`);
+  const venue = venueLine(f.venue); if (venue) out.push(venue);
+  out.push(`Data read ${new Date(f.readAt).toUTCString().slice(5, 22)} UTC · rules v${rulesVersion}`, `${baseUrl}/t/${token}`, "On-chain data powered by Coingecko API · Point-in-time data, not investment advice");
+  return out.join("\n");
 }

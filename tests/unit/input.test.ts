@@ -44,6 +44,14 @@ describe("Telegram helpers (T-13 unit parts)", () => {
     expect(parseCommand({ text: `/check ${T}`, reply_to_message: { text: "LP burned, dev 0%" } })).toEqual({ text: "LP burned, dev 0%", token: T });
     expect(parseCommand({ text: "/check@vettbot" })).toBeNull();
   });
+  it("an address or link with no promotion text is an address-only request, not a usage error", () => {
+    expect(parseCommand({ text: `/check ${T}` })).toMatchObject({ addressOnly: true, addresses: [T] });
+    expect(parseCommand({ text: `/check https://pump.fun/coin/${T}` })).toMatchObject({ addressOnly: true, addresses: [T] });
+    expect(parseCommand({ text: "/check", reply_to_message: { text: `CA: ${T}` } })).toMatchObject({ addressOnly: true, addresses: [T] });
+    expect(parseCommand({ text: `/check ${T} LP burned, dev holds 0%` })).toEqual({ text: "LP burned, dev holds 0%", token: T });
+    expect(parseCommand({ text: "/check https://example.com/nothing" })).toBeNull();
+    expect(parseCommand({ text: "/check" })).toBeNull();
+  });
   it("card has attribution, link, <=8 lines of claims and no promoter data", () => {
     const claims = Array.from({ length: 10 }, (_, i) => ({ type: "holder_count", span: `claim ${i}`, operator: null, value: null, verdict: "cant_verify" as const, actual: null, rule: "R-HOLD", reason: "STALE_OR_UNDATED", explanation: "", evidence: [] }));
     const out = renderCard({ id: "X", claims } as never, "https://v.example");

@@ -21,8 +21,9 @@ vi.mock("grammy", () => ({
     };
   },
 }));
+const UN = { state: "unavailable", reason: "HTTP_500" } as const;
 vi.mock("@/lib/services", () => ({
-  deps: () => ({}),
+  deps: () => ({ collect: async () => ({ evidence: { now: "2026-12-05T10:00:00Z", noPool: false, info: UN, pool: UN, liq: UN, authority: UN }, pool: null, dex: null }) }),
   store: () => ({
     firstSeen: async (id: number) => (seen.has(id) ? false : (seen.add(id), true)),
     hit: async () => 1,
@@ -32,7 +33,7 @@ vi.mock("@/lib/services", () => ({
   }),
 }));
 vi.mock("@/lib/check", () => ({ newCheckId: () => "01M0000000000000000000000T", runCheck: async (id: string) => { ran.push(id); } }));
-vi.mock("@/lib/resolve", () => ({ parseAndResolve: async (raw: { text: string; tokenAddress?: string }) => (raw.text.length < 5 ? { ok: false, error: "INVALID_ADDRESS" } : { ok: true, text: raw.text, token: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", visibility: "unlisted" }) }));
+vi.mock("@/lib/resolve", () => ({ resolveAddresses: async (a: string[]) => (a.length === 0 ? { ok: false, error: "NOT_A_TOKEN" } : a.length > 1 ? { ok: false, error: "AMBIGUOUS_TOKEN", candidates: a } : { ok: true, token: a[0] }), parseAndResolve: async (raw: { text: string; tokenAddress?: string }) => (raw.text.length < 5 ? { ok: false, error: "INVALID_ADDRESS" } : { ok: true, text: raw.text, token: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", visibility: "unlisted" }) }));
 vi.mock("@/lib/view", () => ({
   publicCheck: () => ({ id: "01M0000000000000000000000T", createdAt: "2026-12-05T10:00:00Z", checkedAt: "2026-12-05T10:00:00Z", rulesVersion: "2.2.0", provenance: { visibility: "unlisted" }, errorCode: null,
     claims: [{ type: "holder_count", span: "5k holders", verdict: "contradicted", reason: "COUNT_MISMATCH", actual: { holdersCount: 21 } }] }),
@@ -141,5 +142,38 @@ describe("/check is unchanged", () => {
     await send(msg("/check"));
     expect(String(calls[0].args[1])).toContain("Reply to a promotion with /check");
     expect(ran).toHaveLength(0);
+  });
+});
+
+describe("/check with only an address or link (the token case file)", () => {
+  const ADDR = "YdfJ52zyyGg4wXsDwKQmr1qxQubhYcoJPHs8XAPpump"; // the address from the user's real message
+  it("'/check <address>' answers with the token's case file instead of a usage line", async () => {
+    await send(msg(`/check ${ADDR}`));
+    expect(calls.map((c) => c.m)).toEqual(["send", "edit"]);
+    expect(String(calls[0].args[1])).toContain("case file");
+    const out = String(calls[1].args[2]);
+    expect(out).toContain("Vett case file:");
+    expect(out).toContain("not claims anyone made about it");
+    expect(out.match(/Can’t verify ·/g)).toHaveLength(7); // all seven promises, here Can't verify because the fake evidence is unavailable
+    expect(out).toContain(`https://the-vett.vercel.app/t/${ADDR}`);
+    expect(out).toContain("On-chain data powered by Coingecko API");
+    expect(ran).toHaveLength(0); // no promotion check, nothing stored, nothing sealed
+    expect(created).toHaveLength(0);
+  });
+  it("a link, or /check replying to a bare address, is the same", async () => {
+    await send(msg(`/check https://pump.fun/coin/${ADDR}`));
+    expect(String(calls[1].args[2])).toContain("Vett case file:");
+    calls.length = 0;
+    await send(msg("/check", GROUP, { reply_to_message: { message_id: 30, text: ADDR } }));
+    expect(String(calls[1].args[2])).toContain("Vett case file:");
+    expect((calls[0].args[2] as { reply_parameters: { message_id: number } }).reply_parameters.message_id).toBe(30);
+  });
+  it("two different tokens ask which one; a promotion with text is still a promotion check", async () => {
+    const OTHER = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+    await send(msg(`/check ${ADDR} ${OTHER}`));
+    expect(String(calls[0].args[1])).toContain("more than one token");
+    calls.length = 0; ran.length = 0;
+    await send(msg(`/check ${ADDR} LP locked and 5k holders, bidding this`));
+    expect(ran).toHaveLength(1);
   });
 });
