@@ -47,7 +47,7 @@ Baseline `a6d85b5` → this report. Production: https://vett-orcin.vercel.app (r
 - v2: `node scripts/verify-receipt.mjs 01M914DSB8S5G6DQPJFM37J4KH` → 12/12 PASS, FINALIZED · https://solscan.io/tx/44fJZFaW4xaaCKfX7Y6xSjwLQJcFrsPNeRqXhvyyFquCzgy3fqLHRtQBK3JQpwVxX4ynF2pX3qqS1RNMgZZXvUCW?cluster=devnet
 - v1 (backward compatibility): `01M90QV41MJSZSJRRWD9W2XQ8V` → 11/11 PASS, FINALIZED · https://solscan.io/tx/5RtrCqZjHne4HzADhX3SNXi9yVnRUxhw9bc6s43gnzrUAxJ9DgNLCnNa7nNW3YrvWmGDiFDF5fuiUGvsq4r36Xa7?cluster=devnet
 - Drained-pool demo: `node scripts/verify-receipt.mjs 01M91A4BK1E052G4WBH3CCFEY5` → FINALIZED (devnet tx 5XYJLHPr…T1LV).
-- **Mainnet: none yet** (blocked: signer CaHWV4Jw… holds 0 SOL on mainnet-beta, read 4 Dec 2026 20:10 UTC; OWNER_ACTIONS #1). No devnet receipt is described as mainnet anywhere.
+- **Mainnet (5 Dec 2026, receipt wallet funded with 0.003 SOL):** `node scripts/verify-receipt.mjs 01M92DTT2EBVP62N596RZW485N` → 12/12 PASS, FINALIZED, tx `4smNchhKM1p6TkLxBvW2vA8xC3WHXu8fPoJm7WYDmvXQNhuhWkBdpUyvCE4ysgvYDNHELo46wcixuUkUD5PidA4k` (drained-pool recheck, rules 2.1.0) · https://solscan.io/tx/4smNchhKM1p6TkLxBvW2vA8xC3WHXu8fPoJm7WYDmvXQNhuhWkBdpUyvCE4ysgvYDNHELo46wcixuUkUD5PidA4k · and `01M92DSYSMDRQCRKKHA0HKJ0MY` (builder test, unlisted) → FINALIZED, tx `4D3qE2oN…nhDQ`. No devnet receipt is described as mainnet anywhere.
 
 ## 6. Research dataset and results
 Protocol pre-registered (`0c3ca32`). Sweep 1: 394 tokens sampled; 212 descriptions; **0 eligible** (Finding 1, 95% CI 0–1.8%); screen audited, not changed (amendment A1). Social corpus, extraction P/R and verdict agreement: **not measured** (blocked on OWNER_ACTIONS #2–3). Findings 2–3 (coverage; drained-pool locked %) measured; Finding 3 reproduced with RPC confirmation. The import (`scripts/research/import.ts`) and scoring (`scripts/research/score.ts`) pipeline is ready and tested on synthetic rows only (amendment A2); it has produced no research number.
@@ -77,10 +77,10 @@ OWNER_ACTIONS.md #1–#8.
 | Coingecko integration | 15 | 13 | Central to every rule; documented endpoints, budgets, attribution per guide; licence terms unconfirmed |
 | Original research and empirical validation | 15 | 5 | Pre-registered protocol, an honest null finding, coverage and drained-pool findings; no social corpus, no P/R, no agreement metrics |
 | Security and reliability | 10 | 9 | Comprehensive controls and tests; no external audit; moderate advisories |
-| Solana receipt integrity | 10 | 7 | v2 binding, strict 12-step verification, leased sending, real finalized receipts; mainnet blocked |
+| Solana receipt integrity | 10 | 9 | v2 binding, strict 12-step verification, leased sending, real finalized receipts on devnet and mainnet; no external audit of the verifier |
 | UI, UX, accessibility | 5 | 5 | axe-core: 0 automated WCAG A/AA violations on 5 pages × 2 viewports after fixes; E2E on mobile. Caveat: no manual screen-reader test and no independent usability test |
 | Documentation and presentation | 5 | 4 | Complete doc set; demo video not recorded |
-| **Total** | **100** | **73** | A 100/100 needs the blocked items: mainnet receipt, the social corpus with measured agreement, and independent users |
+| **Total** | **100** | **75** | A 100/100 needs the blocked items: mainnet receipt, the social corpus with measured agreement, and independent users |
 
 ## 12. Traceability matrix
 | Directive § | Requirement | Implementation | Acceptance test | Status |
@@ -96,7 +96,7 @@ OWNER_ACTIONS.md #1–#8.
 | 4.8 | Pagination completeness, pool scope | evidence/index.ts fetchRemovals, mainPoolShare | evidence.test collector | Passed |
 | 4.9 | Token identification | lib/input.ts, NOT_A_MINT | input.test, e2e, live | Passed |
 | 5 | Verdict transparency, rule registry | card fields, registry.ts | golden.test | Passed |
-| 6 | Receipt v2, strict verify (fails closed), signer registry, states, script, v1 compat | card.ts, verify.ts, signers.ts, check.ts | verify.test (fail-closed cases), CLI on 3 real receipts | Partial: mainnet blocked (0 SOL) |
+| 6 | Receipt v2, strict verify (fails closed), signer registry, states, script, v1 compat | card.ts, verify.ts, signers.ts, check.ts | verify.test (fail-closed cases), CLI on 5 real receipts incl. 2 mainnet | Passed |
 | 7 | Leases, idempotency, no GET sends, Telegram dedupe, size caps, budgets, migrations | store-sql.ts, check.ts, routes, security.ts, migrations.ts | check.test concurrency, migrations.test, e2e 413 | Passed |
 | 8 | Promotion records, provenance, privacy, unlisted, disclosure | migration 2, store, HomeForm, telegram route | check.test unlisted exclusion, e2e | Partial: no self-service removal flow; terms unconfirmed |
 | 9 | Claim History, recheck, diff states | lib/history.ts, /p/[id], recheck API | history.test, e2e recheck | Passed (manual rechecks; no scheduled monitoring) |
