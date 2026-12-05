@@ -31,7 +31,7 @@ export function shows(c: ClaimView): string {
   const a = c.actual as Record<string, unknown> | null;
   if (!a) return REASONS[c.reason] ?? "—";
   if ("mintAuthority" in a || "freezeAuthority" in a) {
-    const st = (v: unknown) => (v === null ? "revoked" : "set");
+    const st = (v: unknown) => (v === null ? "revoked" : v === "unknown" || v === undefined ? "unknown" : "set");
     return `Mint ${st(a.mintAuthority)} · Freeze ${st(a.freezeAuthority)}`;
   }
   const PRIORITY = ["developerHoldingPct", "holdersCount", "top10Pct", "lockedLiquidityPct", "removeEvents"];

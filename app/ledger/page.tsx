@@ -57,7 +57,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
         <Reveal className="panel" delay={0}>
           <div className="panel-body" style={{ display: "grid", gap: 8 }}>
             <span className="eyebrow">Largest contradiction rate (types with ≥ 5 decided claims)</span>
-            <p style={{ margin: 0, font: "400 clamp(24px,3.2vw,38px)/1.2 var(--serif)" }}>
+            <p style={{ margin: 0, font: "700 clamp(22px,3vw,34px)/1.2 var(--sans)", letterSpacing: "-.03em" }}>
               <em style={{ color: "var(--bad)" }}>{pct(worst.contradictedOfDecided)}</em> of decided {TYPE_LABEL[worst.type]} claims were contradicted by onchain data
             </p>
             <p className="small" style={{ margin: 0 }}>{worst.contradictedOfDecided.k} of {worst.contradictedOfDecided.n} · {ci(worst.contradictedOfDecided)} · cohort: {COHORTS[cohort].label}{l.medianHolderShortfallPct !== null ? ` · overstated holder counts were a median ${Math.round(l.medianHolderShortfallPct)}% below the claim` : ""}</p>

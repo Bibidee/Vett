@@ -1,92 +1,123 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { CountUp } from "@/components/CountUp";
+import { DotHero } from "@/components/DotHero";
 import { HomeForm } from "@/components/HomeForm";
 import { Arrow, GhIcon, TgIcon } from "@/components/Icons";
 import { Reveal } from "@/components/Reveal";
-import { Scanner, type ScanData } from "@/components/Scanner";
+import { TamperLab } from "@/components/TamperLab";
+import { WalletPicker } from "@/components/WalletConnect";
+import { COMMON_PROMISES } from "@/lib/casefile";
 import { env } from "@/lib/env";
-import { GITHUB_URL, TELEGRAM_BOT, TELEGRAM_URL, short, shows, solscan } from "@/lib/present";
-import { store } from "@/lib/services";
+import { GITHUB_URL, ICON, TELEGRAM_BOT, TELEGRAM_URL, WORD, short, shows, solscan } from "@/lib/present";
+import { services } from "@/lib/showcase";
 import type { RecentCheck, Stats } from "@/lib/store";
 import { renderCard } from "@/lib/telegram";
-import { publicCheck, type PublicCheck } from "@/lib/view";
+import type { PublicCheck } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
-async function load(): Promise<{ stats: Stats | null; feed: RecentCheck[]; showcase: PublicCheck | null }> {
+const REAL_KINDS = new Set(["user_web", "user_telegram", "collected_public"]);
+async function load(): Promise<{ stats: Stats | null; feed: RecentCheck[]; example: PublicCheck | null; lab: { id: string; signature: string; network: string; other: string | null } | null }> {
   try {
-    const [stats, feed] = await Promise.all([store().stats(), store().listRecent(8)]);
-    // Showcase = the most recent real check with at least three claims (falls back to the latest).
-    const pick = feed.find((f) => f.counts.supported + f.counts.contradicted + f.counts.cant_verify >= 3) ?? feed[0];
-    let showcase: PublicCheck | null = null;
-    if (pick) { const c = await store().getCheck(pick.id); if (c) showcase = publicCheck(c, await store().getReceipt(pick.id), env.network); }
-    return { stats, feed, showcase };
-  } catch { return { stats: null, feed: [], showcase: null }; }
+    const s = services();
+    const [stats, recent, example, lab] = await Promise.all([s.stats(), s.recent(40), s.example(), s.lab()]);
+    // The home feed shows real checks only (users, collected public promotions), never builder tests or demos.
+    return { stats, feed: recent.filter((r) => REAL_KINDS.has(r.sourceKind as string)).slice(0, 6), example, lab };
+  } catch { return { stats: null, feed: [], example: null, lab: null }; }
 }
 const ago = (iso: string) => {
   const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
+const usd = (n: number) => n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : `$${n.toFixed(2)}`;
 
 const PIPE = [
-  { n: "01", t: "Read", d: "The promo is split into typed claims. Every claim must quote the text word for word, or it is dropped.", chips: ["record_claims (forced tool)", "verbatim span check", "≤ 12 claims"] },
-  { n: "02", t: "Fetch", d: "Live evidence for the token, with the request path and read time stored for every value.", chips: ["/tokens/{addr}/info", "/tokens/{addr}/pools", "/pools/{pool}", "/pools/{pool}/liquidity_events", "Solana getAccountInfo"] },
-  { n: "03", t: "Rule", d: "Five pure, versioned functions decide. Missing or stale data can only give Can’t verify.", chips: ["R-LIQ", "R-DEV", "R-AUTH", "R-HOLD", "R-TOP10"] },
-  { n: "04", t: "Seal", d: "The card is canonicalised, hashed, and the hash is written to Solana so anyone can check it later.", chips: ["RFC 8785 JCS", "SHA-256", "SPL Memo", "vett:v1:{id}:{hash}"] },
+  { n: "01", t: "Read", d: "A model splits the promo into typed claims. Each must quote the text word for word, or it is dropped. It never sees data or gives a verdict.", chips: ["forced tool call", "verbatim spans", "negation & modality guard"] },
+  { n: "02", t: "Fetch", d: "Live evidence from Coingecko’s onchain API and Solana RPC, with the request path and read time kept for every value.", chips: ["token info", "pools", "liquidity events", "getAccountInfo"] },
+  { n: "03", t: "Rule", d: "Pure, versioned functions decide. Missing, stale or out-of-scope data can only give Can’t verify.", chips: [`rules v${env.rulesVersion}`, "golden-tested", "no scores"] },
+  { n: "04", t: "Seal", d: "The card is canonicalised, hashed and written to Solana with the Memo program, bound to its signer and network.", chips: ["RFC 8785", "SHA-256", "SPL Memo", "vett:v2"] },
 ];
-// Each gauge is a worked example of the real thresholds in lib/rules (widths are proportional to the axis shown).
-const GAUGES = [
-  { id: "R-DEV", name: "“Dev holds ≤ 2%”", d: "Developer wallet and holding from Coingecko token info.", zones: [["ok", 2.5, "Supported ≤ 2.5%"], ["cv", 1.5, "band"], ["bad", 6, "Contradicted ≥ 4%"]], axis: ["0%", "2.5", "4", "10%"] },
-  { id: "R-HOLD", name: "“5k+ holders”", d: "Holder count; a contradiction needs data updated in the last 24 h.", zones: [["bad", 4, "Contradicted < 4,000"], ["cv", 1, "band"], ["ok", 3, "Supported ≥ 5,000"]], axis: ["0", "4,000", "5,000", "8,000"] },
-  { id: "R-TOP10", name: "“Top 10 hold < 30%”", d: "Distribution share of the 10 largest wallets, also freshness-gated.", zones: [["ok", 30, "Supported ≤ 30%"], ["cv", 5, "band"], ["bad", 25, "Contradicted ≥ 35%"]], axis: ["0%", "30", "35", "60%"] },
-  { id: "R-LIQ", name: "“LP burned”", d: "Locked-liquidity % and, on PumpSwap / Meteora DAMM v2, remove events.", zones: [["bad", 50, "Contradicted ≤ 50%"], ["cv", 45, "Can’t verify"], ["ok", 5, "✓ ≥95"]], axis: ["0%", "50", "95", "100%"] },
-] as const;
 
 export default async function Home() {
-  const { stats, feed, showcase } = await load();
-  const scan: ScanData | null = showcase && showcase.claims.length ? {
-    id: showcase.id, text: showcase.text, token: showcase.tokenAddress, createdAt: showcase.createdAt,
-    claims: showcase.claims.map((c) => ({ span: c.span, verdict: c.verdict, shows: shows(c) })),
-  } : null;
+  const { stats, feed, example, lab } = await load();
   const decided = stats ? stats.supported + stats.contradicted : 0;
-  const tgText = showcase ? renderCard(showcase, env.baseUrl || "https://vett-orcin.vercel.app") : null;
+  const chart = (example?.context?.chart ?? []) as [number, number][];
+  const removed = example?.claims.find((c) => c.type === "liquidity_no_removal" && c.verdict === "contradicted");
+  const holders = example?.claims.find((c) => c.type === "holder_count");
+  const removedUsd = removed?.actual && typeof (removed.actual as Record<string, unknown>).removedUsd === "number" ? (removed.actual as Record<string, number>).removedUsd : null;
+  const tgText = example ? renderCard(example, env.baseUrl || "https://vett-orcin.vercel.app") : null;
 
   return (
     <>
-      <section className="hero">
-        <div>
-          <span className="hero-pill"><span className="live">Live</span> Long Tail hackathon · On-chain data powered by Coingecko API</span>
-          <h1><span className="says">The promo says.</span>The chain <em>shows.</em></h1>
-          <p className="lede">“LP burned, dev holds 0%, 5k holders, renounced.” Vett splits a Solana token promo into claims and checks each one against <b>live Coingecko onchain data</b> and <b>Solana</b>. Fixed rules return <b>Supported</b>, <b>Contradicted</b> or <b>Can’t verify</b>, and every result is sealed on Solana.</p>
-          <div className="hero-ctas">
-            <Link className="btn primary" href="#check">Check a promo <Arrow /></Link>
-            <a className="btn" href={TELEGRAM_URL}><TgIcon /> Use it in Telegram</a>
+      <section className="h2-hero">
+        {example && chart.length > 3 && (
+          <DotHero lines={["LP LOCKED", "NO LP REMOVED", "5K HOLDERS"]} candles={chart}
+            caption={{ says: "“LP locked 100%, no LP removed, 5k holders”", shows: `${removedUsd ? `${usd(removedUsd)} of liquidity pulled` : "liquidity pulled"}${holders?.actual ? ` · ${(holders.actual as Record<string, unknown>).holdersCount} holders` : ""} · ${example.context?.symbol ? `$${example.context.symbol}` : short(example.tokenAddress)}, 3 Dec 2026` }} />
+        )}
+        <div className="h2-grid">
+          <div>
+            <span className="eyebrow signal">Solana · Coingecko onchain data · receipts on Solana</span>
+            <h1>Shills make promises.<br /><span className="hlite">The chain keeps receipts.</span></h1>
+            <p className="lede">Connect your wallet and Vett opens a <b>case file</b> on every token you hold: is the liquidity still there, can more be minted, who holds the supply. Paste any promo and each claim is checked against <b>live onchain data</b> by fixed rules, then sealed on Solana.</p>
+            <div className="hero-ctas">
+              <Link className="btn primary" href="#check">Check a promo <Arrow /></Link>
+              <a className="btn" href={TELEGRAM_URL}><TgIcon /> Use it in Telegram</a>
+            </div>
+          </div>
+          <div className="panel open-case">
+            <div className="panel-head"><span className="eyebrow">Open your case files</span><span className="small mono">read-only</span></div>
+            <div className="panel-body"><WalletPicker /></div>
           </div>
         </div>
-        {scan ? <Scanner data={scan} /> : <div className="panel panel-body small">No checks yet: run the first one below.</div>}
       </section>
 
       {stats && (
-        <Reveal className="stats" >
-          <div className="stat"><CountUp value={stats.checks} /><span>checks run</span></div>
+        <Reveal className="stats">
+          <div className="stat"><CountUp value={stats.checks} /><span>promos checked</span></div>
           <div className="stat"><CountUp value={stats.claims} /><span>claims tested</span></div>
-          <div className="stat"><CountUp value={decided ? Math.round((stats.contradicted / decided) * 100) : 0} suffix="%" /><span>of decided claims contradicted by data</span></div>
+          <div className="stat"><CountUp value={decided ? Math.round((stats.contradicted / decided) * 100) : 0} suffix="%" /><span>of decided claims contradicted by the data</span></div>
           <div className="stat"><CountUp value={stats.receipts} /><span>receipts on Solana {stats.lastReceipt && <> · <a href={solscan("tx", stats.lastReceipt.signature, stats.lastReceipt.network)}>latest ↗</a></>}</span></div>
         </Reveal>
       )}
 
+      <section className="section" id="wallet">
+        <div className="split">
+          <Reveal className="section-head">
+            <span className="eyebrow">01 · Your wallet</span>
+            <h2>Every token you hold, <em>on trial.</em></h2>
+            <p>For each token, Vett tests the promises almost every Solana promotion makes, using the same rules as a promo check. No score, no “safe” badge: each line says what the data shows, or that it can’t tell.</p>
+            <ul className="promises">{COMMON_PROMISES.map((p) => <li key={p.id}>“{p.says}”</li>)}</ul>
+          </Reveal>
+          {example && (
+            <Reveal className="panel casefile" delay={100}>
+              <div className="cf-tab">CASE FILE · {example.context?.symbol ? `$${example.context.symbol}` : short(example.tokenAddress)}</div>
+              <div className="cf-head">
+                <div><span className="lbl">Token</span><span className="mono">{short(example.tokenAddress, 6)}</span></div>
+                <div><span className="lbl">Read</span><span className="mono">{new Date(example.createdAt).toISOString().slice(0, 16).replace("T", " ")} UTC</span></div>
+              </div>
+              <ul className="cf-lines">
+                {example.claims.map((c, i) => (
+                  <li key={i}><span className="cf-says">“{c.span}”</span><span className={`stamp ${c.verdict}`}>{ICON[c.verdict]} {WORD[c.verdict]}</span><span className="cf-shows">{shows(c)}</span></li>
+                ))}
+              </ul>
+              <div className="cf-foot"><span className="small">Example: a real token after a liquidity pull. The promo text was written by Vett’s builder.</span><Link href={`/c/${example.id}`}>Open the full card →</Link></div>
+            </Reveal>
+          )}
+        </div>
+      </section>
+
       <section className="section" id="check">
-        <Reveal className="section-head"><span className="eyebrow">01 · Run a check</span><h2>Paste the <em>promo.</em></h2><p>No account, no wallet. A check takes a few seconds and gives you a permanent, shareable card.</p></Reveal>
+        <Reveal className="section-head"><span className="eyebrow">02 · Check a promo</span><h2>Paste the <em>promo.</em></h2><p>No account, no wallet needed. A check takes a few seconds and gives you a permanent card with every source and a receipt on Solana.</p></Reveal>
         <div className="grid-2">
-          <Reveal className="panel"><div className="panel-head"><span className="eyebrow">New check</span><span className="small mono">20 / hour per IP</span></div><div className="panel-body"><Suspense><HomeForm /></Suspense></div></Reveal>
+          <Reveal className="panel"><div className="panel-head"><span className="eyebrow">New check</span><span className="small mono">20 / hour</span></div><div className="panel-body"><Suspense><HomeForm /></Suspense></div></Reveal>
           <Reveal className="panel" delay={120}>
             <div className="panel-head"><span className="eyebrow">Or in Telegram</span><a className="small" href={TELEGRAM_URL}>@{TELEGRAM_BOT} ↗</a></div>
             <div className="panel-body" style={{ display: "grid", gap: 16 }}>
-              <div className="tg" aria-label="What the bot posts (real output for the latest check)">
+              <div className="tg" aria-label="What the bot posts (real output for the example check)">
                 <div className="tg-head"><span className="tg-ava" aria-hidden>V</span><div><div style={{ fontWeight: 600, fontSize: 14 }}>Vett</div><div className="small" style={{ fontSize: 12 }}>bot</div></div></div>
                 <div className="tg-body">
-                  <div className="bubble out"><div className="q">{showcase ? showcase.text.slice(0, 80) : "LP burned, dev holds 0%…"}</div>/check<time>12:04</time></div>
+                  <div className="bubble out"><div className="q">LP locked 100%, no LP removed…</div>/check<time>12:04</time></div>
                   {tgText && <div className="bubble in">{tgText}<time>12:04</time></div>}
                 </div>
               </div>
@@ -95,42 +126,35 @@ export default async function Home() {
                 <li>Reply <code>/check</code> to any promotion.</li>
                 <li>In a DM: <code>/check &lt;address&gt; &lt;promo text&gt;</code></li>
               </ol>
-              <a className="btn" href={TELEGRAM_URL}><TgIcon /> Open @{TELEGRAM_BOT}</a>
             </div>
           </Reveal>
         </div>
       </section>
 
+      {lab && (
+        <section className="section" id="verify">
+          <Reveal className="section-head"><span className="eyebrow">03 · Verify</span><h2>Don’t trust the card. <em>Break it.</em></h2><p>Every card’s SHA-256 is written to Solana. Tamper with a real sealed card the way a dishonest publisher would, and watch the exact check that catches it.</p></Reveal>
+          <Reveal className="panel lab-panel">
+            <div className="panel-head"><span className="eyebrow">Real sealed card · {short(lab.id, 6)}</span><a className="small" href={solscan("tx", lab.signature, lab.network)}>receipt on Solscan ({lab.network}) ↗</a></div>
+            <div className="panel-body"><TamperLab id={lab.id} signature={lab.signature} network={lab.network} otherSignature={lab.other} /></div>
+          </Reveal>
+        </section>
+      )}
+
       <section className="section" id="how">
-        <Reveal className="section-head"><span className="eyebrow">02 · How it works</span><h2>A model reads. <em>Rules decide.</em></h2><p>The language model only turns text into typed claims. It never sees the data and never gives a verdict. Everything after that is deterministic and logged.</p></Reveal>
+        <Reveal className="section-head"><span className="eyebrow">04 · How it works</span><h2>A model reads. <em>Rules decide.</em></h2></Reveal>
         <div className="pipe">
-          <svg className="pipe-line" preserveAspectRatio="none" viewBox="0 0 100 2" aria-hidden><line x1="0" y1="1" x2="100" y2="1" /></svg>
           {PIPE.map((p, i) => (
             <Reveal key={p.n} className="panel stage" delay={i * 90}><span className="n">{p.n}</span><h3>{p.t}</h3><p>{p.d}</p><div className="chips">{p.chips.map((c) => <span key={c} className="chip">{c}</span>)}</div></Reveal>
           ))}
         </div>
+        <p className="small" style={{ marginTop: 16 }}>Every threshold, limit and coverage test: <Link href="/method">Method</Link>.</p>
       </section>
 
-      <section className="section">
-        <Reveal className="section-head"><span className="eyebrow">03 · Rules v{env.rulesVersion}</span><h2>The thresholds, <em>in the open.</em></h2><p>Between the lines is always Can’t verify. Authority claims use Solana RPC directly: null is Supported, set is Contradicted.</p></Reveal>
-        <div className="rules">
-          {GAUGES.map((g, i) => (
-            <Reveal key={g.id} className="panel rule" delay={i * 70}>
-              <div className="rule-top"><span className="id">{g.id}</span><span className="small">example claim</span></div>
-              <h3 style={{ marginTop: 10, fontFamily: "var(--serif)", fontWeight: 400, fontSize: 28 }}>{g.name}</h3>
-              <p>{g.d}</p>
-              <div className="gauge">{g.zones.map(([k, w, l]) => <span key={l} className={`g-${k}`} style={{ flex: w }} title={l}>{w >= 4 || k !== "cv" ? l : ""}</span>)}</div>
-              <div className="gauge-axis">{g.axis.map((a) => <span key={a}>{a}</span>)}</div>
-            </Reveal>
-          ))}
-        </div>
-        <p className="small" style={{ marginTop: 16 }}>Full rules, limits and coverage tests: <Link href="/method">Method</Link>.</p>
-      </section>
-
-      <section className="section" id="latest">
-        <Reveal className="section-head"><span className="eyebrow">04 · Live checks</span><h2>What people <em>checked.</em></h2><p>Real checks, newest first. Each is a permanent card with its evidence and its Solana receipt. All of them add up in the <Link href="/ledger">Shill Ledger</Link>.</p></Reveal>
-        <Reveal className="panel">
-          {feed.length === 0 ? <p className="panel-body small">No checks yet. Be the first.</p> : (
+      {feed.length > 0 && (
+        <section className="section" id="latest">
+          <Reveal className="section-head"><span className="eyebrow">05 · Live</span><h2>What people <em>checked.</em></h2><p>Real checks only, newest first. They add up in the <Link href="/ledger">Shill Ledger</Link>.</p></Reveal>
+          <Reveal className="panel">
             <ul className="feed">
               {feed.map((c) => (
                 <li key={c.id} className="feed-row">
@@ -138,36 +162,29 @@ export default async function Home() {
                   <span className="tally" aria-label={`${c.counts.supported} supported, ${c.counts.contradicted} contradicted, ${c.counts.cant_verify} can't verify`}>
                     <span className="t-ok">✓ {c.counts.supported}</span><span className="t-bad">× {c.counts.contradicted}</span><span className="t-cv">? {c.counts.cant_verify}</span>
                   </span>
-                  <span className="feed-meta">
-                    <span>token <a href={solscan("token", c.tokenAddress, "mainnet-beta")}>{short(c.tokenAddress)}</a></span>
-                    <span>{ago(c.createdAt)}</span>
-                    {c.sourceKind !== "user_web" && c.sourceKind !== "user_telegram" && <span>{{ collected_public: "collected public promo", founder_test: "builder test", demo: "demo", synthetic: "synthetic", legacy_unclassified: "pre-provenance" }[c.sourceKind as string] ?? c.sourceKind}</span>}
-                    {c.receipt?.status === "confirmed" && c.receipt.signature ? <a href={solscan("tx", c.receipt.signature, c.receipt.network)}>receipt ↗ ({c.receipt.network})</a> : <span>receipt pending</span>}
-                    <Link href={`/c/${c.id}`}>open card →</Link>
-                  </span>
+                  <span className="feed-meta"><span>token <a href={solscan("token", c.tokenAddress, "mainnet-beta")}>{short(c.tokenAddress)}</a></span><span>{ago(c.createdAt)}</span><Link href={`/c/${c.id}`}>open card →</Link></span>
                 </li>
               ))}
             </ul>
-          )}
-        </Reveal>
-      </section>
+          </Reveal>
+        </section>
+      )}
 
       <section className="section">
-        <Reveal className="section-head"><span className="eyebrow">05 · Guarantees</span><h2>Built not to <em>lie.</em></h2></Reveal>
         <div className="guar">
           {[
             ["No AI verdicts", "The model has one tool and no data. Numbers come only from Coingecko and Solana."],
-            ["Missing ≠ wrong", "A 429, a null field or stale holder data gives Can’t verify, never Contradicted."],
-            ["Data, not people", "Cards describe what the data shows. No scores, no “scam” labels, no advice."],
-            ["Tamper-evident", "Every card’s SHA-256 is on Solana. Your browser can recompute it and compare."],
+            ["Missing ≠ wrong", "A timeout, a null field or stale holder data gives Can’t verify, never Contradicted."],
+            ["Data, not people", "Cards describe what the data shows. No scores, no labels, no advice."],
+            ["Read-only wallet", "Connecting shares your public address only. Vett never asks you to sign anything."],
           ].map(([t, d], i) => <Reveal key={t} className="panel" delay={i * 80}><b>{t}</b><p>{d}</p></Reveal>)}
         </div>
       </section>
 
       <Reveal className="band">
         <h2>Before you ape, <em>vett it.</em></h2>
-        <p>Paste a promo on the web, or reply <span className="kbd">/check</span> in your Telegram group.</p>
-        <div className="actions"><Link className="btn primary" href="#check">Check a promo <Arrow /></Link><a className="btn" href={TELEGRAM_URL}><TgIcon /> Telegram bot</a><a className="btn" href={GITHUB_URL}><GhIcon /> Source</a></div>
+        <p>Open your wallet’s case files, paste a promo, or reply <span className="kbd">/check</span> in your Telegram group.</p>
+        <div className="actions"><Link className="btn primary" href="#wallet">Open my case files <Arrow /></Link><a className="btn" href={TELEGRAM_URL}><TgIcon /> Telegram bot</a><a className="btn" href={GITHUB_URL}><GhIcon /> Source</a></div>
       </Reveal>
     </>
   );
