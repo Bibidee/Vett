@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { env } from "./env";
 import type { Store } from "./store";
 
-export const WEB_LIMIT = 20, TG_LIMIT = 10, WINDOW_SEC = 3600;
+export const WEB_LIMIT = 20, TG_LIMIT = 10, SCAN_LIMIT = 80, WINDOW_SEC = 3600;
 
 /** Salted, daily-rotated IP hash: raw IPs are never stored (privacy NFR). */
 export const hashIp = (ip: string, day = new Date().toISOString().slice(0, 10)) =>

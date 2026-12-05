@@ -31,6 +31,8 @@ export const BUDGETS = {
   checks: () => Number(process.env.DAILY_CHECK_BUDGET || 500),
   llm: () => Number(process.env.DAILY_LLM_BUDGET || 1000),
   receipts: () => Number(process.env.DAILY_RECEIPT_BUDGET || 300),
+  /** Wallet views and case files (read-only, unsealed): about 2 and 6 Coingecko calls each. */
+  scans: () => Number(process.env.DAILY_SCAN_BUDGET || 4000),
 };
 export async function overBudget(store: Store, name: keyof typeof BUDGETS): Promise<boolean> {
   const day = new Date().toISOString().slice(0, 10);
